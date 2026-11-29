@@ -1,0 +1,49 @@
+name: Build signed Ribbon APK
+
+on:
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  sign:
+    if: github.ref == 'refs/heads/main'
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262
+        with:
+          persist-credentials: false
+      - name: Install Android build packages
+        run: |
+          sdkmanager 'platforms;android-35' 'build-tools;35.0.0'
+          command -v convert || { sudo apt-get update && sudo apt-get install -y imagemagick; }
+      - name: Build and verify APK
+        env:
+          RIBBON_KEYSTORE_BASE64: ${{ secrets.RIBBON_KEYSTORE_BASE64 }}
+          RIBBON_KEYSTORE_PASSWORD: ${{ secrets.RIBBON_KEYSTORE_PASSWORD }}
+        run: |
+          set -euo pipefail
+          if [[ -z "$RIBBON_KEYSTORE_BASE64" || -z "$RIBBON_KEYSTORE_PASSWORD" ]]; then
+            echo 'Configure the Ribbon signing secrets before running this workflow.' >&2
+            exit 1
+          fi
+          work=$(mktemp -d)
+          trap 'rm -rf "$work"' EXIT
+          umask 077
+          printf '%s' "$RIBBON_KEYSTORE_BASE64" | base64 --decode > "$work/signing.p12"
+          mkdir -p dist
+          printf '%s\n' "$RIBBON_KEYSTORE_PASSWORD" |
+            android/build-apk.sh android/icon.png "$work/signing.p12" dist/Ribbon-Atelier.apk
+          signer() {
+            "$ANDROID_HOME/build-tools/35.0.0/apksigner" verify --print-certs "$1" |
+              awk '/certificate SHA-256 digest/ {print $NF}'
+          }
+          actual=$(signer dist/Ribbon-Atelier.apk)
+          expected=$(signer android/Ribbon-Atelier-1.5.apk)
+          [[ -n "$expected" && "$actual" == "$expected" ]]
+      - uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02
+        with:
+          name: Ribbon-Atelier-signed
+          path: dist/Ribbon-Atelier.apk
+          if-no-files-found: error
