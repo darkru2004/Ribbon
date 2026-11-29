@@ -589,6 +589,15 @@
       "variantLayers": {
         "top": "assets/fitted-tee-rose.png"
       }
+    },
+    {
+      "id": "oversized-tee-ivory",
+      "name": "아이보리 오버핏 반팔",
+      "category": "top",
+      "slot": "top",
+      "price": 0,
+      "preview": "assets/oversized-tee-preview.png",
+      "silhouette": "oversized-tee"
     }
   ],
   "audio": {
@@ -606,6 +615,19 @@
         {
           "id": "top",
           "path": "assets/fitted-tee-master.png",
+          "z": 43
+        }
+      ],
+      "masks": {
+        "body": "assets/fitted-tee-body-mask.png"
+      }
+    },
+    "oversized-tee": {
+      "slot": "top",
+      "layers": [
+        {
+          "id": "top",
+          "path": "assets/oversized-tee-master.png",
           "z": 43
         }
       ],
