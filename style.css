@@ -277,3 +277,10 @@ body.motion-off .pet-ears,body.motion-off .room-pet.greet .pet-sprite{animation:
  .tabs button{padding:2px;font-size:12px;white-space:nowrap}
  .tabs span{display:none}
 }
+
+.schedule-import { margin: 1rem 0; }
+.schedule-import summary { cursor:pointer; font-weight:600; }
+#academy-rows { max-height:55vh; overflow:auto; }
+#academy-rows fieldset { display:grid; gap:.5rem; grid-template-columns:repeat(auto-fit,minmax(9rem,1fr)); margin:.5rem 0; }
+#academy-rows label { display:grid; gap:.25rem; }
+#academy-rows input { width:100%; min-width:0; }

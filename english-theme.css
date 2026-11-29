@@ -6,3 +6,6 @@
 .coin-reward{background:#fff4d9;color:#765419;border-radius:11px;padding:8px 10px;font-weight:740;margin-top:8px}
 .coin-reward:empty{display:none}
 :host{display:block;min-width:0}
+
+.study-words li > span small { display:block; }
+.study-words li > span { flex:1; min-width:0; }

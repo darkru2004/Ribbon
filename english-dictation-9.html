@@ -95,6 +95,9 @@ progress{display:block;width:100%;height:9px;margin-bottom:16px;accent-color:var
 <p id="storage-status" class="storage-status" role="status" hidden></p>
 <section id="home">
   <div class="top"><h2 id="home-heading" tabindex="-1">내 단어장</h2><p id="notebook-count" class="hint"></p></div>
+  <label>단어 찾기 <input id="word-search" type="search" placeholder="영어 또는 뜻"></label>
+  <label>보기 <select id="word-order"><option value="chapter">장별</option><option value="az">알파벳순 A–Z</option></select></label>
+  <label>품사 <select id="word-filter"><option value="">전체</option></select></label>
   <div id="set-list" class="set-grid"></div>
   <p id="study-audio-status" class="status" role="status"></p>
 </section>
@@ -104,6 +107,7 @@ progress{display:block;width:100%;height:9px;margin-bottom:16px;accent-color:var
     <label class="entry-picker" for="chapter-picker">입력할 장 <select id="chapter-picker"></select></label>
     <label for="set-title">장 이름</label>
     <input id="set-title" type="text" autocomplete="off" maxlength="70" placeholder="예: 21장">
+    <details><summary>단어장 사진 읽기</summary><div id="vocab-photo"></div></details>
     <div class="entry-row entry-heading" aria-hidden="true"><span></span><span>영어 단어</span><span>뜻</span></div>
     <div id="word-rows"></div>
     <div class="settings"><span class="hint" id="count" aria-live="polite"></span><button type="button" id="add-row" class="subtle">＋ 한 줄 추가</button></div>
@@ -187,6 +191,7 @@ progress{display:block;width:100%;height:9px;margin-bottom:16px;accent-color:var
   </div>
 </section>
 </main>
+<script src="photo-import.js"></script>
 <script>
 'use strict';
 const byId = id => document.getElementById(id);
@@ -588,6 +593,8 @@ function showPage(page, focus = true) {
   if (focus) byId(page + '-heading')?.focus();
 }
 
+const partsOfSpeech = ['미분류','명사','동사','형용사','부사','대명사','전치사','접속사','기타'];
+for (const part of partsOfSpeech) byId('word-filter').append(makeElement('option',part));
 function openHome(focus = true) {
   stopSpeech();
   const list = byId('set-list');
@@ -599,27 +606,37 @@ function openHome(focus = true) {
   if (!book.sets.length) {
     list.append(emptyMessage('아직 단어장이 비어 있어', '입력 탭에 저장한 단어와 뜻이 여기에 쌓여.'));
   }
-  for (const set of book.sets) {
-    const card = makeElement('details', undefined, 'set-card');
-    card.open = book.sets.length === 1;
-    const heading = makeElement('summary');
-    heading.append(makeElement('strong', set.name), makeElement('span', set.words.length + '단어'));
-    const words = makeElement('ul', undefined, 'study-words');
-    for (const {word, meaning} of set.words) {
-      const item = makeElement('li');
-      const label = makeElement('span');
-      const english = makeElement('strong', word);
-      english.lang = 'en';
-      label.append(english);
-      if (meaning) label.append(makeElement('span', meaning, 'hint'));
-      const listen = action('🔊 듣기', '', () => speak(word, .95, status));
-      listen.setAttribute('aria-label', word + ' 발음 듣기');
-      item.append(label, listen);
-      words.append(item);
+  const query = byId('word-search').value.trim().toLowerCase();
+  const matches = book.sets.flatMap(set => set.words.map((item,index) => ({item,set,index})))
+    .filter(({item}) => !byId('word-filter').value || (item.part || '미분류') === byId('word-filter').value)
+    .filter(({item}) => !query || [item.word,item.meaning].some(value => value.toLowerCase().includes(query)));
+  const alphabetical = byId('word-order').value === 'az';
+  if (alphabetical) matches.sort((a,b) => a.item.word.localeCompare(b.item.word,'en'));
+  const groups = new Map();
+  for (const {item,set,index} of matches) {
+    const key = alphabetical ? item.word[0].toUpperCase() : set.id;
+    if (!groups.has(key)) {
+      const card = makeElement('details', undefined, 'set-card');
+      card.open = alphabetical || Boolean(query) || book.sets.length === 1;
+      const heading = makeElement('summary');
+      heading.append(makeElement('strong', alphabetical ? key : set.name));
+      if (!alphabetical) heading.append(makeElement('span',set.words.length+'단어'));
+      const words = makeElement('ul', undefined, 'study-words');
+      card.append(heading,words); list.append(card); groups.set(key,words);
     }
-    card.append(heading, words);
-    list.append(card);
+    const row = makeElement('li');
+    const label = makeElement('span');
+    label.append(makeElement('strong',item.word),makeElement('span',item.meaning,'hint'));
+    for (const text of [item.example,item.translation,alphabetical && set.name]) {
+      if (text) label.append(makeElement('small',text));
+    }
+    row.append(label,action('듣기','',()=>speak(item.word,.95,status)),action('수정','',()=>{
+      if (!mayReplaceEntry()) return;
+      loadEditor(set.id); showPage('setup'); wordRows.children[index].querySelector('input').focus();
+    }));
+    groups.get(key).append(row);
   }
+  if (book.sets.length && !matches.length) list.append(makeElement('p','검색 결과가 없어.'));
   showPage('home', focus);
 }
 
@@ -640,7 +657,7 @@ function refreshChapterPicker() {
   picker.value = editingSetId || '';
 }
 
-function addWordRow({word = '', meaning = ''} = {}) {
+function addWordRow({word = '', meaning = '', example = '', translation = '', part = '', fromPhoto = false} = {}) {
   const number = wordRows.children.length + 1;
   const row = makeElement('div', undefined, 'entry-row');
   const index = makeElement('span', String(number));
@@ -659,6 +676,20 @@ function addWordRow({word = '', meaning = ''} = {}) {
   korean.value = meaning;
   korean.setAttribute('aria-label', number + '번 뜻');
   row.append(index, english, korean);
+  const details = makeElement('details');
+  details.style.gridColumn='2 / -1';
+  details.append(makeElement('summary','예문 · 해석 · 품사 (선택)'));
+  const pos = makeElement('select');
+  pos.setAttribute('aria-label',number+'번 품사');
+  for (const name of partsOfSpeech) pos.append(makeElement('option',name));
+  pos.value=part || '미분류'; details.append(pos);
+  for (const [label,value] of [['영어 예문',example],['예문 해석',translation]]) {
+    const field = makeElement('input');
+    field.placeholder=label; field.setAttribute('aria-label',number+'번 '+label); field.value=value;
+    details.append(field);
+  }
+  details.open=Boolean(example || translation || fromPhoto);
+  row.dataset.photo=String(fromPhoto); row.append(details);
   wordRows.append(row);
   return english;
 }
@@ -671,7 +702,9 @@ function renderWordRows(words) {
 function readWordRows() {
   return [...wordRows.children].map(row => {
     const [, english, korean] = row.children;
-    return {word: english.value.trim(), meaning: korean.value.trim(), english, korean};
+    const [example,translation] = row.querySelectorAll('details input');
+    return {word: english.value.trim(), meaning: korean.value.trim(), example:example.value.trim(),
+      translation:translation.value.trim(), part:row.querySelector('select').value, fromPhoto:row.dataset.photo==='true', english, korean};
   });
 }
 
@@ -743,8 +776,9 @@ function saveSet(event) {
     title.focus();
     return;
   }
-  for (const {word, meaning, english} of rows) {
-    if (!word && !meaning) continue;
+  for (const {word, meaning, example, translation, part, fromPhoto, english, korean} of rows) {
+    if (!word && !meaning && !example && !translation) continue;
+    if (fromPhoto && !meaning) {status.textContent='사진에서 읽은 단어의 뜻을 확인해 줘.'; korean.focus(); return;}
     const key = normalize(word);
     if (!key || /\s/u.test(word) || seen.has(key)) {
       status.textContent = !key ? '뜻 옆에 영어 단어도 써 줘.' : seen.has(key)
@@ -753,7 +787,7 @@ function saveSet(event) {
       return;
     }
     seen.add(key);
-    words.push({word, meaning});
+    words.push({word, meaning, example, translation, part});
   }
   if (!words.length) {
     status.textContent = '영어 단어를 한 개 이상 써 줘.';
@@ -800,9 +834,9 @@ function selectedSets() {
 function poolFor(sets) {
   const unique = new Map();
   for (const set of sets) {
-    for (const {word} of set.words) {
-      const key = normalize(word);
-      if (!unique.has(key)) unique.set(key, {word});
+    for (const item of set.words) {
+      const key = normalize(item.word);
+      if (!unique.has(key)) unique.set(key, item);
     }
   }
   return [...unique.values()];
@@ -848,12 +882,14 @@ function saveResult() {
 
 function renderAnswers(list, items) {
   list.replaceChildren();
-  for (const {word, entry, correct} of items) {
+  for (const {word, entry, correct, example, translation} of items) {
     const li = makeElement('li');
     const english = makeElement('strong', word);
     english.lang = 'en';
     li.append(correct ? '✓ ' : '', english);
     li.append(correct ? ' · 정답' : entry ? ' · 쓴 답 ' + entry : ' · 건너뜀');
+    if (example) li.append(makeElement('p',example));
+    if (translation) li.append(makeElement('p',translation));
     list.append(li);
   }
 }
@@ -1015,7 +1051,7 @@ function grade(skipped) {
   }
   const {word} = round[position];
   const correct = !skipped && normalize(entry) === normalize(word);
-  attempts.push({word, entry: skipped ? '' : entry, correct});
+  attempts.push({...round[position], word, entry: skipped ? '' : entry, correct});
   if (attempts.length === round.length) saveResult();
   graded = true;
   inkRevision += 1;
@@ -1048,6 +1084,14 @@ function showResults() {
   score.focus();
 }
 
+byId('word-search').oninput=()=>openHome(false);
+byId('word-filter').onchange=()=>openHome(false);
+byId('word-order').onchange=()=>openHome(false);
+mountPhotoImport(byId('vocab-photo'),false,items=>{
+  const current=readWordRows().filter(item=>item.word || item.meaning || item.example || item.translation);
+  renderWordRows([...current,...items.map(item=>({...item,fromPhoto:true}))]);
+  dirtyEntry=true;updateCount();
+});
 byId('tab-home').addEventListener('click', () => openHome());
 byId('tab-mix').addEventListener('click', openMix);
 byId('tab-history').addEventListener('click', () => openHistory());

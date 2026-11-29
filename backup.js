@@ -33,7 +33,7 @@ function validateRibbonBackup(backup) {
     data[name] = backup.data[name];
   }
   const validTask = task => object(task) && text(task.id) && text(task.title) && day(task.day)
-    && reward(task.reward) && typeof task.done === "boolean"
+    && (task.reward === 0 || reward(task.reward)) && typeof task.done === "boolean"
     && (task.deletedAt === undefined || timestamp(task.deletedAt))
     && (task.favoriteId === undefined || text(task.favoriteId));
   const validFavorite = task => object(task) && text(task.id) && text(task.title) && reward(task.reward);

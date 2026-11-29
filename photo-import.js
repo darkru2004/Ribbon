@@ -1,0 +1,333 @@
+// Positions are fractions of the printed grid, excluding its header.
+const academyColumns = [
+  ['날짜', 0.026, 0.076],
+  ['Vitamin Test', 0.564, 0.645],
+  ['MVA', 0.736, 0.813],
+  ['Phonics Island', 0.815, 0.901],
+  ['LangCon Island', 0.904, 1],
+];
+
+function photoPoint(corners, x, y) {
+  const [a, b, c, d] = corners;
+  return [0, 1].map((i) => (1 - y) * ((1 - x) * a[i] + x * b[i]) + y * ((1 - x) * d[i] + x * c[i]));
+}
+
+function photoCanvas(width, height) {
+  const canvas = document.createElement('canvas');
+  canvas.width = width;
+  canvas.height = height;
+  return canvas;
+}
+
+function straightenPhoto(source, corners) {
+  const points = corners.map(([x, y]) => [x * source.width, y * source.height]);
+  const distance = (a, b) => Math.hypot(a[0] - b[0], a[1] - b[1]);
+  const width = 1800;
+  const ratio =
+    (distance(points[0], points[3]) + distance(points[1], points[2])) /
+    (distance(points[0], points[1]) + distance(points[3], points[2]));
+  const output = photoCanvas(width, Math.min(3000, Math.max(480, Math.round(width * ratio))));
+  const ctx = output.getContext('2d');
+  // Map narrow strips along the photographed table, including tilted rows.
+  const input = source.getContext('2d').getImageData(0, 0, source.width, source.height);
+  const pixels = ctx.createImageData(output.width, output.height);
+  for (let y = 0; y < output.height; y++) {
+    const left = photoPoint(points, 0, y / output.height);
+    const right = photoPoint(points, 1, y / output.height);
+    for (let x = 0; x < width; x++) {
+      const sx = Math.min(
+        source.width - 1,
+        Math.max(0, Math.round(left[0] + ((right[0] - left[0]) * x) / width)),
+      );
+      const sy = Math.min(
+        source.height - 1,
+        Math.max(0, Math.round(left[1] + ((right[1] - left[1]) * x) / width)),
+      );
+      const from = (sy * source.width + sx) * 4,
+        to = (y * width + x) * 4;
+      pixels.data[to] = input.data[from];
+      pixels.data[to + 1] = input.data[from + 1];
+      pixels.data[to + 2] = input.data[from + 2];
+      pixels.data[to + 3] = 255;
+    }
+  }
+  ctx.putImageData(pixels, 0, 0);
+  return output;
+}
+
+function readVocabularyLines(lines) {
+  const english = [],
+    korean = [];
+  for (const line of lines) {
+    const en = (line.match(/[A-Za-z][A-Za-z ’'.,!?-]*/g) || [])
+      .map((s) => s.trim())
+      .filter(Boolean)
+      .join(' ');
+    const ko = (line.match(/[가-힣][가-힣 .,!?]*/g) || [])
+      .map((s) => s.trim())
+      .filter(Boolean)
+      .join(' ');
+    if (en) english.push(en);
+    if (ko) korean.push(ko);
+  }
+  const index = english.findIndex((s) => /^[a-z]+(?:[-'][a-z]+)*$/i.test(s) && s.length > 1);
+  return {
+    word: english[index] || '',
+    meaning: korean[0] || '',
+    example: english.slice(index + 1).join(' '),
+    translation: korean.slice(1).join(' '),
+  };
+}
+
+async function recognizePhoto(grid, rows, pages, schedule, progress) {
+  const { default: ocr } = await import(
+    'https://cdn.jsdelivr.net/npm/tesseract.js@6.0.1/dist/tesseract.esm.min.js'
+  );
+  const worker = await ocr.createWorker(schedule ? 'eng' : 'eng+kor', 1, {
+    workerPath: 'https://cdn.jsdelivr.net/npm/tesseract.js@6.0.1/dist/worker.min.js',
+    corePath: 'https://cdn.jsdelivr.net/npm/tesseract.js-core@6.0.0',
+  });
+  try {
+    await worker.setParameters({ tessedit_pageseg_mode: '11' });
+    if (schedule) {
+      const result = Array.from({ length: rows }, () => Array(academyColumns.length).fill(''));
+      for (const [i, [name, start, end]] of academyColumns.entries()) {
+        progress(name + ' 읽는 중…');
+        const { data } = await worker.recognize(
+          grid,
+          {
+            rectangle: {
+              left: Math.floor(start * grid.width),
+              top: 0,
+              width: Math.floor((end - start) * grid.width),
+              height: grid.height,
+            },
+          },
+          { blocks: true },
+        );
+        for (const block of data.blocks || [])
+          for (const para of block.paragraphs)
+            for (const line of para.lines) {
+              const row = Math.min(
+                rows - 1,
+                Math.floor((((line.bbox.y0 + line.bbox.y1) * 0.5) / grid.height) * rows),
+              );
+              result[row][i] = (result[row][i] + ' ' + line.text.trim()).trim();
+            }
+      }
+      return result;
+    }
+    const result = [];
+    for (let page = 0; page < pages; page++)
+      for (let row = 0; row < rows; row++) {
+        progress(result.length + 1 + ' / ' + rows * pages + '번 단어 읽는 중…');
+        const w = grid.width / pages,
+          h = grid.height / rows;
+        const { data } = await worker.recognize(grid, {
+          rectangle: {
+            left: Math.floor((page + 0.28) * w),
+            top: Math.floor(row * h),
+            width: Math.floor(0.72 * w),
+            height: Math.floor(h),
+          },
+        });
+        result.push(readVocabularyLines(data.text.split(/\n/)));
+      }
+    return result;
+  } finally {
+    await worker.terminate();
+  }
+}
+
+// Two file inputs keep gallery selection available on Android devices that honor capture.
+function mountPhotoImport(host, schedule, receive) {
+  const add = (tag, text = '', parent = host) => {
+    const node = document.createElement(tag);
+    node.textContent = text;
+    parent.append(node);
+    return node;
+  };
+  const tools = add('div');
+  const panel = add('fieldset');
+  panel.hidden = true;
+  add('legend', '사진 범위 맞추기', panel);
+  add(
+    'p',
+    schedule
+      ? '표 제목을 빼고 첫 날짜 행부터 마지막 행까지 표 전체의 네 모서리를 맞춰 주세요.'
+      : '제목을 빼고 단어 카드 전체에 네 모서리를 맞춰 주세요. 한쪽만 찍었다면 1쪽을 선택하세요.',
+    panel,
+  );
+  const number = (name, value, max) => {
+    const label = add('label', name + ' ', panel),
+      input = add('input', '', label);
+    input.type = 'number';
+    input.min = 1;
+    input.max = max;
+    input.value = value;
+    input.style.width = '4em';
+    return input;
+  };
+  const rows = number(schedule ? '날짜 행 수' : '한 쪽의 단어 수', schedule ? 17 : 4, schedule ? 31 : 16);
+  const pages = schedule ? null : number('쪽 수', 2, 2);
+  const preview = add('canvas', '', panel);
+  preview.style.cssText =
+    'display:block;width:100%;max-width:640px;height:auto;touch-action:none;margin:8px 0';
+  add('small', '가까운 모서리를 누르거나 끌어서 조정하세요.', panel);
+  const run = add('button', '사진 읽기', panel);
+  run.type = 'button';
+  const status = add('p');
+  status.setAttribute('role', 'status');
+  let source,
+    corners,
+    drag = null,
+    busy = false,
+    selection = 0;
+  function draw() {
+    if (!source) return;
+    const ctx = preview.getContext('2d'),
+      w = preview.width,
+      h = preview.height;
+    ctx.drawImage(source, 0, 0, w, h);
+    const line = (a, b) => {
+      ctx.beginPath();
+      ctx.moveTo(a[0] * w, a[1] * h);
+      ctx.lineTo(b[0] * w, b[1] * h);
+      ctx.stroke();
+    };
+    ctx.strokeStyle = '#0066aa';
+    ctx.lineWidth = 2;
+    const count = Math.min(+rows.max, Math.max(1, +rows.value));
+    for (let i = 0; i <= count; i++)
+      line(photoPoint(corners, 0, i / count), photoPoint(corners, 1, i / count));
+    const guides = schedule
+      ? academyColumns.flatMap((c) => c.slice(1))
+      : [0, ...(+pages.value === 2 ? [0.5] : []), 1];
+    for (const x of guides) line(photoPoint(corners, x, 0), photoPoint(corners, x, 1));
+    ctx.fillStyle = '#d32865';
+    for (const [x, y] of corners) {
+      ctx.beginPath();
+      ctx.arc(x * w, y * h, 8, 0, 2 * Math.PI);
+      ctx.fill();
+    }
+  }
+  rows.oninput = draw;
+  if (pages) pages.oninput = draw;
+  function point(e) {
+    const r = preview.getBoundingClientRect();
+    return [(e.clientX - r.left) / r.width, (e.clientY - r.top) / r.height].map((v) =>
+      Math.min(1, Math.max(0, v)),
+    );
+  }
+  preview.onpointerdown = (e) => {
+    if (busy) return;
+    const [x, y] = point(e);
+    const distances = corners.map(([a, b]) => Math.hypot((a - x) * preview.width, (b - y) * preview.height));
+    drag = distances.indexOf(Math.min(...distances));
+    preview.setPointerCapture(e.pointerId);
+    corners[drag] = [x, y];
+    draw();
+  };
+  preview.onpointermove = (e) => {
+    if (drag !== null) {
+      corners[drag] = point(e);
+      draw();
+    }
+  };
+  preview.onpointerup = preview.onpointercancel = () => {
+    drag = null;
+  };
+  for (const camera of [true, false]) {
+    const input = add('input', '', tools);
+    input.type = 'file';
+    input.accept = 'image/*';
+    input.hidden = true;
+    if (camera) input.setAttribute('capture', 'environment');
+    const button = add('button', camera ? '사진 찍기' : '사진 선택', tools);
+    button.type = 'button';
+    button.onclick = () => {
+      if (!busy) input.click();
+    };
+    input.onchange = async () => {
+      const file = input.files[0];
+      input.value = '';
+      if (!file) return;
+      const revision = ++selection,
+        url = URL.createObjectURL(file);
+      try {
+        const image = new Image();
+        image.src = url;
+        await image.decode();
+        if (revision !== selection) return;
+        const scale = Math.min(1, 2400 / Math.max(image.width, image.height));
+        source = photoCanvas(
+          Math.max(1, Math.round(image.width * scale)),
+          Math.max(1, Math.round(image.height * scale)),
+        );
+        source.getContext('2d').drawImage(image, 0, 0, source.width, source.height);
+        preview.width = 640;
+        preview.height = Math.round((640 * source.height) / source.width);
+        corners = schedule
+          ? [
+              [0.12, 0.27],
+              [0.96, 0.26],
+              [0.97, 0.79],
+              [0.1, 0.8],
+            ]
+          : [
+              [0.07, 0.12],
+              [0.98, 0.12],
+              [0.98, 0.92],
+              [0.07, 0.92],
+            ];
+        panel.hidden = false;
+        status.textContent = '';
+        draw();
+      } catch {
+        status.textContent = '사진을 열 수 없어요. JPG 또는 PNG 사진을 선택해 주세요.';
+      } finally {
+        URL.revokeObjectURL(url);
+      }
+    };
+  }
+  run.onclick = async () => {
+    if (
+      busy ||
+      !source ||
+      !rows.checkValidity() ||
+      !+rows.value ||
+      (pages && (!pages.checkValidity() || !+pages.value))
+    )
+      return;
+    const turns = corners.map(([x, y], i) => {
+      const [bx, by] = corners[(i + 1) % 4],
+        [cx, cy] = corners[(i + 2) % 4];
+      return (bx - x) * (cy - by) - (by - y) * (cx - bx);
+    });
+    if (turns.some((area) => area < 0.002)) {
+      status.textContent = '네 모서리가 겹쳤어요. 파란 선이 표를 따라가도록 다시 맞춰 주세요.';
+      return;
+    }
+    busy = true;
+    panel.disabled = true;
+    tools.querySelectorAll('button').forEach((b) => (b.disabled = true));
+    status.textContent = '글자 인식 준비 중… 처음에는 인터넷 연결이 필요해요.';
+    try {
+      const result = await recognizePhoto(
+        straightenPhoto(source, corners),
+        +rows.value,
+        pages ? +pages.value : 1,
+        schedule,
+        (s) => (status.textContent = s),
+      );
+      receive(result);
+      status.textContent = '읽은 내용을 확인하고 틀리거나 빠진 칸을 고친 뒤 저장해 주세요.';
+    } catch {
+      status.textContent = '사진을 읽지 못했어요. 인터넷 연결과 사진 범위를 확인한 뒤 다시 시도해 주세요.';
+    } finally {
+      busy = false;
+      panel.disabled = false;
+      tools.querySelectorAll('button').forEach((b) => (b.disabled = false));
+    }
+  };
+}

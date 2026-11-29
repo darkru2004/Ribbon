@@ -1,0 +1,7 @@
+<resources>
+    <style name="RibbonTheme" parent="android:style/Theme.Material.Light.NoActionBar">
+        <item name="android:windowBackground">#F6EEF8</item>
+        <item name="android:navigationBarColor">#F6EEF8</item>
+        <item name="android:colorAccent">#795296</item>
+    </style>
+</resources>

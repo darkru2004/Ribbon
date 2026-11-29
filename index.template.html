@@ -133,10 +133,20 @@
         <h3>자주 쓰는 할 일</h3>
         <div id="favorite-tasks" class="favorite-tasks"></div>
       </div>
+      <details class="schedule-import"><summary>학원 시간표 사진 등록</summary>
+        <p>첫 날짜 행부터 표 전체를 맞춰 주세요. 비타민 테스트는 전날 암기로, 오른쪽 세 칸은 수업 당일 숙제로 등록해요.</p>
+        <div id="academy-photo"></div>
+        <section id="academy-review" hidden>
+          <label>시간표 연도 <input id="academy-year" type="number" min="2000" max="2100"></label>
+          <p>날짜는 월/일로 입력하세요. 빈칸은 건너뛰며, 날짜를 지우면 그 행을 제외해요.</p>
+          <div id="academy-rows"></div>
+          <button type="button" id="academy-save">확인한 일정 저장</button>
+        </section><p role="status" id="academy-status"></p>
+      </details>
       <form id="task-form" class="task-form">
         <label id="edit-date-field" hidden>일정 날짜 <input id="task-day" name="day" type="date"></label>
         <label>할 일 <input id="task-title" name="title" type="text" maxlength="60" required placeholder="예: 책 10분 읽기"></label>
-        <label class="reward-field">완료 보상 <input id="task-reward" name="reward" type="number" inputmode="numeric" min="1" max="999" required value="10"> 코인</label>
+        <label class="reward-field">완료 보상 <input id="task-reward" name="reward" type="number" inputmode="numeric" min="0" max="999" required value="10"> 코인</label>
         <div class="task-form-actions">
           <button class="save" id="task-submit" type="submit">할 일 등록</button>
           <button class="reset" id="favorite-save" type="button">자주 쓰기에 저장</button>
@@ -196,6 +206,7 @@
   </form>
 </dialog>
 <template id="english-template">/* INLINE_ENGLISH_TEMPLATE */</template>
+<script>/* INLINE_PHOTO */</script>
 <script>/* INLINE_ENGLISH_APP */</script>
 <script type="application/json" id="catalog">/* INLINE_CATALOG */</script>
 <script type="application/json" id="art">/* INLINE_ART */</script>

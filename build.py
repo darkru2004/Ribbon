@@ -7,6 +7,7 @@ from pathlib import Path
 
 ROOT = Path(__file__).resolve().parent
 FILES = {
+    "/* INLINE_PHOTO */": "photo-import.js",
     "/* INLINE_STYLE */": "style.css",
     "/* INLINE_CATALOG */": "catalog.json",
     "/* INLINE_BACKUP */": "backup.js",

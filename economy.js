@@ -127,10 +127,10 @@ function createRibbonEconomy(items, byId, artUrl, inventoryChanged, celebrate, v
         if (!task) return { changed: false, message: "오늘 할 일을 다시 확인해 줘." };
         task.done = !task.done;
         const transaction = "task:" + task.id;
-        const rewarded = task.done && !latest.ledger[transaction];
+        const rewarded = task.done && task.reward > 0 && !latest.ledger[transaction];
         if (rewarded) addTransaction(latest, transaction, task.reward);
         const message = rewarded ? task.reward + " 코인을 받았어!"
-          : task.done ? "완료했어. 이 할 일의 코인은 이미 받았어."
+          : task.done && task.reward === 0 ? "확인했어." : task.done ? "완료했어. 이 할 일의 코인은 이미 받았어."
           : "완료 표시를 풀었어. 받은 코인은 그대로야.";
         return { changed: true, message, rewarded };
       });
@@ -569,7 +569,86 @@ function createRibbonEconomy(items, byId, artUrl, inventoryChanged, celebrate, v
     };
   }
 
+  function ensureKumon() {
+    return mutate(latest => {
+      const start = dateFromKey(today());
+      const ids = new Set(latest.tasks.map(task => task.id));
+      let changed = false;
+      for (let offset=0; offset<35; offset++) {
+        const date = addDays(start, offset);
+        if (date.getDay() === 5) continue;
+        const day = dateKey(date);
+        const upcoming = [['kumon', '구몬 학습', 10]];
+        if (date.getDay() === 3) upcoming.push(['kumon-visit', '구몬 선생님 방문', 0]);
+        for (const [prefix,title,reward] of upcoming) {
+          const id = prefix + ':' + day;
+          if (ids.has(id)) continue;
+          latest.tasks.push({id, day, title, reward, done:false});
+          changed = true;
+        }
+      }
+      return {changed};
+    }).then(render).catch(() => { byId('parent-message').textContent='구몬 일정을 저장할 수 없어요.'; });
+  }
+
+  function configureAcademy() {
+    const rows = byId('academy-rows');
+    const year = byId('academy-year');
+    year.value = String(new Date().getFullYear());
+    mountPhotoImport(byId('academy-photo'), true, values => {
+      rows.replaceChildren();
+      for (const [index, cells] of values.entries()) {
+        const row = element('fieldset');
+        row.append(element('legend', (index+1)+'행'));
+        for (const [i, value] of cells.entries()) {
+          const label = element('label', academyColumns[i][0]);
+          const input = element('input');
+          input.value=value; label.append(input); row.append(label);
+        }
+        rows.append(row);
+      }
+      byId('academy-status').textContent='';
+      byId('academy-review').hidden=false;
+    });
+    byId('academy-save').onclick = async () => {
+      if (view !== 'parent') return;
+      const message = byId('academy-status');
+      if (!year.value || !year.checkValidity()) { message.textContent='시간표 연도를 확인해 주세요.'; return; }
+      const proposed = [], days = new Set();
+      for (const row of rows.children) {
+        const inputs = [...row.querySelectorAll('input')];
+        const [date, test, ...homework] = inputs.map(input => input.value.trim());
+        if (!date) continue;
+        const match = date.match(/^(\d{1,2})\s*[/.\-]\s*(\d{1,2})$/);
+        const day = match && [year.value,match[1].padStart(2,'0'),match[2].padStart(2,'0')].join('-');
+        if (!day || day !== dateKey(dateFromKey(day)) || days.has(day)) {
+          message.textContent='겹치거나 잘못 읽은 날짜를 확인해 주세요.'; inputs[0].focus(); return;
+        }
+        days.add(day);
+        const add = (kind, scheduled, title, reward) => proposed.push({
+          id:'academy:'+day+':'+kind, day:scheduled, title, reward, done:false
+        });
+        if (test) {
+          add('study',dateKey(addDays(dateFromKey(day),-1)), '영어 단어 외우기 · '+test,10);
+          add('test',day,'비타민 테스트 · '+test,0);
+        }
+        homework.forEach((lesson,i) => {
+          if (lesson) add('homework-'+i,day,academyColumns[i+2][0]+' 수업 후 숙제 · '+lesson,10);
+        });
+      }
+      if (!proposed.length) { message.textContent='등록할 날짜와 내용을 확인해 주세요.';return; }
+      await act('academy-status',latest=>{
+        const existing = new Set(latest.tasks.map(task=>task.id));
+        const fresh = proposed.filter(task=>!existing.has(task.id));
+        latest.tasks.push(...fresh);
+        return {changed:Boolean(fresh.length),message:fresh.length+'개 등록 · 기존 일정 '+(proposed.length-fresh.length)+'개 유지'};
+      });
+    };
+  }
+
   function start() {
+    configureAcademy();
+    void ensureKumon();
     for (const button of document.querySelectorAll("[data-view-button]")) {
       button.onclick = () => {
         const next = button.dataset.viewButton;
@@ -589,8 +668,8 @@ function createRibbonEconomy(items, byId, artUrl, inventoryChanged, celebrate, v
       const reward = Number(byId("task-reward").value);
       const id = editingId;
       const day = id ? byId("task-day").value : selectedDay;
-      if (!title || !Number.isSafeInteger(reward) || reward < 1 || reward > 999 || !/^\d{4}-\d{2}-\d{2}$/.test(day) || dateKey(dateFromKey(day)) !== day) {
-        byId("parent-message").textContent = "날짜, 할 일, 1~999 사이의 코인을 입력해 줘.";
+      if (!title || !Number.isSafeInteger(reward) || reward < 0 || reward > 999 || !/^\d{4}-\d{2}-\d{2}$/.test(day) || dateKey(dateFromKey(day)) !== day) {
+        byId("parent-message").textContent = "날짜, 할 일, 0~999 사이의 코인을 입력해 줘.";
         return;
       }
       const button = byId("task-submit");
@@ -620,7 +699,7 @@ function createRibbonEconomy(items, byId, artUrl, inventoryChanged, celebrate, v
       }
     });
     document.addEventListener("visibilitychange", () => {
-      if (!document.hidden) reload();
+      if (!document.hidden) void ensureKumon();
     });
     switchView("wardrobe");
     configureRibbonBackup(byId, switchView);
