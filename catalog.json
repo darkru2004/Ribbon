@@ -626,8 +626,13 @@
       "slot": "top",
       "layers": [
         {
+          "id": "top-back",
+          "path": "assets/oversized-tee-cuff-v2.png",
+          "z": 15
+        },
+        {
           "id": "top",
-          "path": "assets/oversized-tee-front.png",
+          "path": "assets/oversized-tee-front-v2.png",
           "z": 43
         }
       ],
