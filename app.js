@@ -546,10 +546,8 @@
     economy.openWardrobe();
     openWardrobeView("room");
   };
-  byId("room-shop").onclick = () => {
-    const first = catalog.items.find(item => ["room", "pet"].includes(item.slot) && !economy.owns(item));
-    economy.openShop(first?.id);
-  };
+  byId("room-shop").onclick = () => economy.openShop(undefined, "room");
+  byId("pet-shop").onclick = () => economy.openShop(undefined, "pet");
   renderCategories();
   economy.start();
   syncMotion();

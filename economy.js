@@ -764,8 +764,8 @@ function createRibbonEconomy(items, byId, artUrl, inventoryChanged, celebrate, v
   }
 
   try { snapshot = read(); } catch {}
-  function openShop(id) {
-    shopCategory = saleItems.find(item => item.id === id)?.slot ?? "all";
+  function openShop(id, category) {
+    shopCategory = category ?? saleItems.find(item => item.id === id)?.slot ?? "all";
     switchView("shop");
     const button = [...byId("shop-items").querySelectorAll("[data-buy]")].find(node => node.dataset.buy === id);
     button?.closest("article")?.scrollIntoView({ block: "nearest" });

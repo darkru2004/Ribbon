@@ -239,6 +239,42 @@ function mountPhotoImport(host, schedule, receive) {
   preview.onpointerup = preview.onpointercancel = () => {
     drag = null;
   };
+  async function showPhoto(url) {
+    const revision = ++selection;
+    try {
+      const image = new Image();
+      image.src = url;
+      await image.decode();
+      if (revision !== selection) return;
+      const scale = Math.min(1, 2400 / Math.max(image.width, image.height));
+      source = photoCanvas(
+        Math.max(1, Math.round(image.width * scale)),
+        Math.max(1, Math.round(image.height * scale)),
+      );
+      source.getContext('2d').drawImage(image, 0, 0, source.width, source.height);
+      preview.width = 640;
+      preview.height = Math.round((640 * source.height) / source.width);
+      corners = schedule
+        ? [
+            [0.12, 0.27],
+            [0.96, 0.26],
+            [0.97, 0.79],
+            [0.1, 0.8],
+          ]
+        : [
+            [0.07, 0.12],
+            [0.98, 0.12],
+            [0.98, 0.92],
+            [0.07, 0.92],
+          ];
+      panel.hidden = false;
+      status.textContent = '';
+      draw();
+    } catch {
+      status.textContent = '사진을 열 수 없어요. JPG 또는 PNG 사진을 선택해 주세요.';
+    }
+  }
+
   for (const camera of [true, false]) {
     const input = add('input', '', tools);
     input.type = 'file';
@@ -248,47 +284,26 @@ function mountPhotoImport(host, schedule, receive) {
     const button = add('button', camera ? '사진 찍기' : '사진 선택', tools);
     button.type = 'button';
     button.onclick = () => {
-      if (!busy) input.click();
+      if (busy) return;
+      if (!window.ribbonRequestPhoto) {
+        input.click();
+        return;
+      }
+      if (window.ribbonRequestPhoto(camera, async ({ status: result, value }) => {
+        status.textContent = '';
+        if (result === 'ok') await showPhoto(value);
+        else if (result === 'error') status.textContent = value;
+      })) status.textContent = camera ? '카메라에서 사진을 찍어 주세요.' : '사진을 골라 주세요.';
     };
     input.onchange = async () => {
       const file = input.files[0];
       if (!file) return;
-      const revision = ++selection,
-        url = URL.createObjectURL(file);
+      const url = URL.createObjectURL(file);
       try {
-        const image = new Image();
-        image.src = url;
-        await image.decode();
-        if (revision !== selection) return;
-        const scale = Math.min(1, 2400 / Math.max(image.width, image.height));
-        source = photoCanvas(
-          Math.max(1, Math.round(image.width * scale)),
-          Math.max(1, Math.round(image.height * scale)),
-        );
-        source.getContext('2d').drawImage(image, 0, 0, source.width, source.height);
-        preview.width = 640;
-        preview.height = Math.round((640 * source.height) / source.width);
-        corners = schedule
-          ? [
-              [0.12, 0.27],
-              [0.96, 0.26],
-              [0.97, 0.79],
-              [0.1, 0.8],
-            ]
-          : [
-              [0.07, 0.12],
-              [0.98, 0.12],
-              [0.98, 0.92],
-              [0.07, 0.92],
-            ];
-        panel.hidden = false;
-        status.textContent = '';
-        draw();
-      } catch {
-        status.textContent = '사진을 열 수 없어요. JPG 또는 PNG 사진을 선택해 주세요.';
+        await showPhoto(url);
       } finally {
         URL.revokeObjectURL(url);
-        if (revision === selection) input.value = '';
+        if (input.files[0] === file) input.value = '';
       }
     };
   }

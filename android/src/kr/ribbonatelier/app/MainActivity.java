@@ -5,6 +5,12 @@ import android.app.AlertDialog;
 import android.content.Intent;
 import android.net.Uri;
 import android.os.Bundle;
+import android.os.Build;
+import android.graphics.Bitmap;
+import android.graphics.BitmapFactory;
+import android.graphics.ImageDecoder;
+import android.provider.MediaStore;
+import android.util.Base64;
 import android.view.View;
 import android.webkit.ValueCallback;
 import android.webkit.WebChromeClient;
@@ -20,6 +26,9 @@ import android.widget.Toast;
 import org.json.JSONObject;
 
 import java.io.OutputStream;
+import java.io.ByteArrayOutputStream;
+import java.io.InputStream;
+import java.io.IOException;
 import java.nio.charset.StandardCharsets;
 
 public final class MainActivity extends Activity {
@@ -27,7 +36,11 @@ public final class MainActivity extends Activity {
     private static final Uri ORIGIN = Uri.parse("https://darkru2004.github.io");
     private static final int IMPORT = 1;
     private static final int EXPORT = 2;
+    private static final int PHOTO = 3;
+    private static final int MAX_PHOTO_EDGE = 2400;
     private WebView web;
+    private WebMessagePort photoRequester;
+    private Uri nativeCapture;
     private ValueCallback<Uri[]> filePicker;
     private Uri captureUri;
     private String pendingExport;
@@ -120,7 +133,7 @@ public final class MainActivity extends Activity {
 
     @Override protected void onResume() {
         super.onResume();
-        if (loaded && filePicker == null && pendingExport == null) checkVersion(false);
+        if (loaded && filePicker == null && pendingExport == null && photoRequester == null) checkVersion(false);
     }
 
     @Override public void onWindowFocusChanged(boolean hasFocus) {
@@ -149,7 +162,12 @@ public final class MainActivity extends Activity {
         ports[0].setWebMessageCallback(new WebMessagePort.WebMessageCallback() {
             @Override public void onMessage(WebMessagePort port, WebMessage message) {
                 if (port == exportPort && loaded && isRibbon(Uri.parse(web.getUrl()))) {
-                    openExport(message.getData());
+                    String command = message.getData();
+                    if ("photo:camera".equals(command) || "photo:gallery".equals(command)) {
+                        openPhoto(port, "photo:camera".equals(command));
+                    } else {
+                        openExport(command);
+                    }
                 }
             }
         });
@@ -160,6 +178,18 @@ public final class MainActivity extends Activity {
               window.addEventListener('message', event => {
                 if(event.data!=='ribbon-apk-export' || event.ports.length!==1) return;
                 const port=event.ports[0];
+                let photoCallback;
+                port.onmessage = ({data}) => {
+                  const callback = photoCallback;
+                  photoCallback = null;
+                  callback?.(JSON.parse(data));
+                };
+                window.ribbonRequestPhoto = (camera, callback) => {
+                  if(photoCallback) return false;
+                  photoCallback = callback;
+                  port.postMessage(camera ? 'photo:camera' : 'photo:gallery');
+                  return true;
+                };
                 document.addEventListener('click', async event => {
                   const link=event.target.closest?.('a[download]');
                   if(!link || !link.href.startsWith('blob:'+location.origin+'/') ||
@@ -182,6 +212,113 @@ public final class MainActivity extends Activity {
         });
     }
 
+    private void openPhoto(WebMessagePort port, boolean camera) {
+        if (photoRequester != null || filePicker != null || pendingExport != null) {
+            replyPhoto(port, "error", "다른 파일 화면을 먼저 닫아 주세요.");
+            return;
+        }
+        photoRequester = port;
+        try {
+            Intent intent;
+            if (camera) {
+                nativeCapture = PhotoProvider.create(this);
+                intent = new Intent(MediaStore.ACTION_IMAGE_CAPTURE)
+                    .putExtra(MediaStore.EXTRA_OUTPUT, nativeCapture)
+                    .addFlags(Intent.FLAG_GRANT_READ_URI_PERMISSION | Intent.FLAG_GRANT_WRITE_URI_PERMISSION);
+                intent.setClipData(android.content.ClipData.newRawUri("photo", nativeCapture));
+            } else if (Build.VERSION.SDK_INT >= 33) {
+                intent = new Intent(MediaStore.ACTION_PICK_IMAGES).setType("image/*");
+            } else {
+                intent = galleryIntent();
+            }
+            try {
+                startActivityForResult(intent, PHOTO);
+            } catch (android.content.ActivityNotFoundException error) {
+                if (camera || Build.VERSION.SDK_INT < 33) throw error;
+                startActivityForResult(galleryIntent(), PHOTO);
+            }
+        } catch (Exception error) {
+            nativeCapture = null;
+            photoRequester = null;
+            replyPhoto(port, "error", camera ? "카메라 앱을 열 수 없어요." : "사진 선택기를 열 수 없어요.");
+        }
+    }
+
+    private static Intent galleryIntent() {
+        return new Intent(Intent.ACTION_OPEN_DOCUMENT).addCategory(Intent.CATEGORY_OPENABLE).setType("image/*");
+    }
+
+    private void replyPhoto(WebMessagePort port, String status, String value) {
+        if (port == exportPort && loaded) {
+            port.postMessage(new WebMessage("{\"status\":" + JSONObject.quote(status)
+                + ",\"value\":" + JSONObject.quote(value) + "}"));
+        }
+    }
+
+    private Bitmap decodePhoto(Uri uri) throws IOException {
+        if (Build.VERSION.SDK_INT >= 28) {
+            return ImageDecoder.decodeBitmap(ImageDecoder.createSource(getContentResolver(), uri), (decoder, info, source) -> {
+                int width = info.getSize().getWidth();
+                int height = info.getSize().getHeight();
+                double scale = Math.min(1.0, (double) MAX_PHOTO_EDGE / Math.max(width, height));
+                decoder.setAllocator(ImageDecoder.ALLOCATOR_SOFTWARE);
+                decoder.setTargetSize(Math.max(1, (int) (width * scale)), Math.max(1, (int) (height * scale)));
+            });
+        }
+        BitmapFactory.Options options = new BitmapFactory.Options();
+        options.inJustDecodeBounds = true;
+        try (InputStream input = getContentResolver().openInputStream(uri)) {
+            BitmapFactory.decodeStream(input, null, options);
+        }
+        options.inJustDecodeBounds = false;
+        options.inSampleSize = 1;
+        while (Math.max(options.outWidth, options.outHeight) / options.inSampleSize > MAX_PHOTO_EDGE) {
+            options.inSampleSize *= 2;
+        }
+        try (InputStream input = getContentResolver().openInputStream(uri)) {
+            return BitmapFactory.decodeStream(input, null, options);
+        }
+    }
+
+    private void finishPhoto(int result, Intent data) {
+        WebMessagePort port = photoRequester;
+        if (port == null) return;
+        Uri captured = nativeCapture;
+        nativeCapture = null;
+        if (captured != null) {
+            revokeUriPermission(captured, Intent.FLAG_GRANT_READ_URI_PERMISSION | Intent.FLAG_GRANT_WRITE_URI_PERMISSION);
+        }
+        if (result != RESULT_OK) {
+            replyPhoto(port, "cancel", "");
+            photoRequester = null;
+            return;
+        }
+        Uri uri = captured != null ? captured : data == null ? null : data.getData();
+        new Thread(() -> {
+            String status = "error";
+            String value = "선택한 사진을 읽을 수 없어요. 다른 사진을 골라 주세요.";
+            try {
+                if (uri == null || !"content".equals(uri.getScheme())) throw new IOException("Missing photo");
+                Bitmap bitmap = decodePhoto(uri);
+                if (bitmap == null) throw new IOException("Invalid photo");
+                ByteArrayOutputStream output = new ByteArrayOutputStream();
+                try {
+                    if (!bitmap.compress(Bitmap.CompressFormat.JPEG, 90, output)) throw new IOException("Invalid photo");
+                } finally {
+                    bitmap.recycle();
+                }
+                value = "data:image/jpeg;base64," + Base64.encodeToString(output.toByteArray(), Base64.NO_WRAP);
+                status = "ok";
+            } catch (Exception ignored) {}
+            String replyStatus = status;
+            String replyValue = value;
+            runOnUiThread(() -> {
+                replyPhoto(port, replyStatus, replyValue);
+                photoRequester = null;
+            });
+        }, "ribbon-photo").start();
+    }
+
     private void openExport(String data) {
         if (filePicker != null || pendingExport != null || data == null || data.length() > 16_000_000) return;
         try {
@@ -201,6 +338,10 @@ public final class MainActivity extends Activity {
 
     @Override protected void onActivityResult(int request, int result, Intent data) {
         super.onActivityResult(request, result, data);
+        if (request == PHOTO) {
+            finishPhoto(result, data);
+            return;
+        }
         if (request == IMPORT && filePicker != null) {
             ValueCallback<Uri[]> callback = filePicker;
             filePicker = null;

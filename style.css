@@ -314,3 +314,14 @@ body.motion-off .pet-ears,body.motion-off .room-pet.greet .pet-sprite{animation:
 @media (min-width:1050px) {
   #tasks-list { grid-template-columns:repeat(4,minmax(0,1fr)); }
 }
+
+.room-panel .actions { flex-wrap:wrap; }
+@media (min-width:631px) {
+  body[data-view=shop] .stage {
+    position:sticky;
+    top:12px;
+    align-self:start;
+    height:clamp(360px, calc(100svh - 150px), 760px);
+    min-height:0;
+  }
+}
