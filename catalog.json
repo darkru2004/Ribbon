@@ -658,15 +658,11 @@
       "layers": [
         {
           "id": "top",
-          "path": "assets/daily-top-mint.png",
+          "path": "assets/daily-top-mint-body.webp",
           "z": 43
-        },
-        {
-          "id": "neck-opening",
-          "path": "assets/neck-daily-mint.png",
-          "z": 44
         }
-      ]
+      ],
+      "includesBody": true
     },
     {
       "id": "daily-top-lilac",
@@ -680,15 +676,11 @@
       "layers": [
         {
           "id": "top",
-          "path": "assets/daily-top-lilac.png",
+          "path": "assets/daily-top-lilac-body.webp",
           "z": 43
-        },
-        {
-          "id": "neck-opening",
-          "path": "assets/neck-daily-lilac.png",
-          "z": 44
         }
-      ]
+      ],
+      "includesBody": true
     },
     {
       "id": "daily-bottom-denim",
@@ -798,16 +790,12 @@
           "z": 15
         },
         {
-          "id": "neck-opening",
-          "path": "assets/neck-ribbon-hoodie.png",
-          "z": 42
-        },
-        {
           "id": "top",
-          "path": "assets/daily-top-ribbon-hoodie.png",
+          "path": "assets/daily-top-ribbon-hoodie-body.webp",
           "z": 43
         }
-      ]
+      ],
+      "includesBody": true
     },
     {
       "id": "cream-box-tee",
@@ -819,16 +807,12 @@
       "preview": "assets/preview-cream-box-tee.webp",
       "layers": [
         {
-          "id": "neck-opening",
-          "path": "assets/neck-daily-crew.png",
-          "z": 42
-        },
-        {
           "id": "top",
-          "path": "assets/cream-box-tee.png",
+          "path": "assets/cream-box-tee-body.webp",
           "z": 43
         }
-      ]
+      ],
+      "includesBody": true
     },
     {
       "id": "lilac-sweatshirt",
@@ -840,16 +824,12 @@
       "preview": "assets/preview-lilac-sweatshirt.webp",
       "layers": [
         {
-          "id": "neck-opening",
-          "path": "assets/neck-daily-crew.png",
-          "z": 42
-        },
-        {
           "id": "top",
-          "path": "assets/lilac-sweatshirt.png",
+          "path": "assets/lilac-sweatshirt-body.webp",
           "z": 43
         }
-      ]
+      ],
+      "includesBody": true
     },
     {
       "id": "light-straight-jeans",
@@ -956,16 +936,12 @@
       "preview": "assets/preview-red-football-jersey.webp",
       "layers": [
         {
-          "id": "neck-opening",
-          "path": "assets/neck-daily-crew.png",
-          "z": 42
-        },
-        {
           "id": "top",
-          "path": "assets/red-football-jersey.png",
+          "path": "assets/red-football-jersey-body.webp",
           "z": 43
         }
-      ]
+      ],
+      "includesBody": true
     }
   ],
   "audio": {
