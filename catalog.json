@@ -598,6 +598,15 @@
       "price": 0,
       "preview": "assets/oversized-tee-preview.png",
       "silhouette": "oversized-tee"
+    },
+    {
+      "id": "school-blouse-navy-ribbon",
+      "name": "네이비 리본 교복 블라우스",
+      "category": "top",
+      "slot": "top",
+      "price": 0,
+      "preview": "assets/preview-school-blouse-short.png",
+      "silhouette": "school-blouse-short"
     }
   ],
   "audio": {
@@ -633,6 +642,24 @@
         {
           "id": "top",
           "path": "assets/oversized-tee-front-v2.png",
+          "z": 43
+        }
+      ],
+      "masks": {
+        "body": "assets/fitted-tee-body-mask.png"
+      }
+    },
+    "school-blouse-short": {
+      "slot": "top",
+      "layers": [
+        {
+          "id": "top-back",
+          "path": "assets/school-blouse-short-cuff.png",
+          "z": 15
+        },
+        {
+          "id": "top",
+          "path": "assets/school-blouse-short-front.png",
           "z": 43
         }
       ],
