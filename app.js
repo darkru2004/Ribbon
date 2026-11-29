@@ -50,7 +50,7 @@
     const look = { ...catalog.defaults };
     for (const [slot, id] of Object.entries(selection ?? {})) {
       const item = allItems.get(id);
-      if (item?.slot === slot && economy.owns(item)) look[slot] = id;
+      if (Object.hasOwn(look, slot) && item?.slot === slot && economy.owns(item)) look[slot] = id;
     }
     return look;
   }
@@ -82,42 +82,28 @@
     return equipped.filter(item => !suppressed.has(item.slot));
   }
 
-  // Coordinates refer to the shared 1024 × 1536 avatar canvas.
-  const avatarBodyClips = {
-    head: "polygon(0 0, 100% 0, 100% 21.09375%, 0 21.09375%)",
-    lower: "polygon(31.25% 45.5729167%, 68.75% 45.5729167%, 68.75% 100%, 31.25% 100%)",
-    headAndUpper: "polygon(0 0, 100% 0, 100% 100%, 68.75% 100%, 68.75% 45.5729167%, 31.25% 45.5729167%, 31.25% 100%, 0 100%)"
-  };
-
-  function avatarBaseLayers(active, masks) {
-    const upper = active.some(item => item.slot === "top" && item.includesBody === true);
-    const lower = active.some(item => item.slot === "bottom" && item.includesBody === true);
-    if (!upper && !lower) return catalog.baseLayers;
-
-    return catalog.baseLayers.flatMap(layer => {
-      if (layer.id !== "body") return [layer];
-      if (!upper) {
-        // Legacy tops depend on the lower garment to mask the base shirt.
-        masks.body ??= "assets/mask-arms-short.png";
-        return [{ ...layer, clip: avatarBodyClips.headAndUpper }];
-      }
-      const faceBase = { ...layer, id: "body-head", clip: avatarBodyClips.head };
-      return lower ? [faceBase] : [faceBase, { ...layer, clip: avatarBodyClips.lower }];
-    });
-  }
-
+  // All garments are overlays on the same immutable body. Each silhouette
+  // owns its coverage masks; combine masks instead of letting one outfit
+  // overwrite another outfit's mask on the same layer.
   function visibleLayers() {
     const active = equippedItems(state.look);
-    const masks = Object.assign({}, ...active.map(item => item.masks ?? {}));
+    const masks = new Map();
+    for (const item of active) {
+      for (const [id, path] of Object.entries(item.masks ?? {})) {
+        if (!masks.has(id)) masks.set(id, new Set());
+        masks.get(id).add(path);
+      }
+    }
     const hiddenLayers = new Set(active.flatMap(item => item.hidesLayers ?? []));
     const face = allItems.get(reaction ?? state.look.face);
     const layers = [
-      ...avatarBaseLayers(active, masks),
+      ...catalog.baseLayers,
       ...active.filter(item => item.slot !== "face").flatMap(item => item.layers),
       ...face.layers.map(layer => layer.blinks && blink ? { ...layer, path: catalog.blink[blink] } : layer)
     ];
     return layers.filter(layer => !hiddenLayers.has(layer.id))
-      .map(layer => ({ ...layer, mask: masks[layer.id] })).sort((a, b) => a.z - b.z);
+      .map(layer => ({ ...layer, masks: [...(masks.get(layer.id) ?? [])] }))
+      .sort((a, b) => a.z - b.z);
   }
 
   const preload = new Map();
@@ -141,7 +127,7 @@
     const clothing = state.look.outfit === catalog.separateOutfit ? [state.look.top, state.look.bottom] : [state.look.outfit, state.look.hair];
     byId("look-name").textContent = clothing.map(id => allItems.get(id)?.name).filter(Boolean).join(" · ");
     try {
-      await Promise.all(layers.flatMap(layer => [layer.path, layer.mask].filter(Boolean).map(ensureImage)));
+      await Promise.all(layers.flatMap(layer => [layer.path, ...layer.masks].map(ensureImage)));
     } catch {
       if (sequence === drawSequence) announce("파츠를 불러오지 못했어. 다른 아이템을 골라 봐.");
       return;
@@ -169,13 +155,17 @@
         image.dataset.path = layer.path;
       }
       image.style.zIndex = layer.z;
-      image.style.clipPath = layer.clip ?? "";
       image.classList.toggle("sway", layer.animation === "sway");
-      const maskImage = layer.mask ? `url("${artUrl(layer.mask)}")` : "";
+      const maskImage = layer.masks.map(path => `url("${artUrl(path)}")`).join(", ");
       image.style.maskImage = maskImage;
-      image.style.maskSize = layer.mask ? "100% 100%" : "";
+      image.style.maskSize = layer.masks.length ? "100% 100%" : "";
+      image.style.maskRepeat = layer.masks.length ? "no-repeat" : "";
       image.style.webkitMaskImage = maskImage;
-      image.style.webkitMaskSize = layer.mask ? "100% 100%" : "";
+      image.style.webkitMaskSize = layer.masks.length ? "100% 100%" : "";
+      image.style.webkitMaskRepeat = layer.masks.length ? "no-repeat" : "";
+      image.style.webkitMaskComposite = layer.masks.length > 1
+        ? Array(layer.masks.length - 1).fill("source-in").concat("source-over").join(", ") : "";
+      image.style.maskComposite = layer.masks.length > 1 ? "intersect" : "";
     }
   }
 
@@ -275,6 +265,7 @@
   function fillItemList(id, items) {
     const list = byId(id);
     list.textContent = "";
+    if (!items.length) list.append(wardrobeText("p", "아직 준비된 아이템이 없어.", "economy-empty"));
     for (const item of items) {
       const button = makeButton("", isWearing(item));
       button.className = "item";

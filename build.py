@@ -50,8 +50,90 @@ def english_script():
     return "function mountRibbonEnglish(root, reward) {\n" + script + "\n}\n"
 
 
+def compile_wardrobe(catalog, root=ROOT):
+    """Resolve fitted masters into items; reject geometry-changing variants."""
+    canvas = tuple(catalog["canvas"])
+    if canvas != (1024, 1536):
+        raise ValueError("The avatar canvas is fixed at 1024 x 1536")
+    clothes = {"top", "bottom", "outfit"}
+    masters = catalog["silhouettes"]
+    cache = {}
+
+    def alpha(path):
+        if path not in cache:
+            from PIL import Image
+            if not path.startswith("assets/") or not path.lower().endswith(".png"):
+                raise ValueError(f"Garment and mask must be PNG: {path}")
+            with Image.open(root / path) as image:
+                if image.format != "PNG" or image.size != canvas or image.mode != "RGBA":
+                    raise ValueError(f"Expected {canvas} RGBA PNG: {path}")
+                cache[path] = image.getchannel("A").tobytes()
+        return cache[path]
+
+    for key, master in masters.items():
+        slot = master["slot"]
+        if slot not in clothes or set(master) - {"slot", "layers", "masks"}:
+            raise ValueError(f"Invalid silhouette: {key}")
+        layers = master["layers"]
+        if not layers and key not in {"starter-top", "starter-bottom"}:
+            raise ValueError(f"Empty garment silhouette: {key}")
+        if len({layer["id"] for layer in layers}) != len(layers):
+            raise ValueError(f"Duplicate layer in {key}")
+        allowed_layers = {
+            "top": {"top": 43, "hood-back": 15, "top-back": 15},
+            "bottom": {"bottom": 40},
+            "outfit": {"dress": 43, "dress-back": 15},
+        }[slot]
+        for layer in layers:
+            if (set(layer) != {"id", "path", "z"}
+                    or allowed_layers.get(layer["id"]) != layer["z"]):
+                raise ValueError(f"Invalid layer in {key}: {layer}")
+            if not any(alpha(layer["path"])):
+                raise ValueError(f"Empty garment image: {layer['path']}")
+        if layers and not any(layer["id"] in {"top", "bottom", "dress"} for layer in layers):
+            raise ValueError(f"Missing front layer: {key}")
+        for target, path in master.get("masks", {}).items():
+            if target != "body" or not any(alpha(path)):
+                raise ValueError(f"Invalid body coverage mask: {key}")
+
+    items = catalog["items"]
+    if len({item["id"] for item in items}) != len(items):
+        raise ValueError("Duplicate item ID")
+    for item in items:
+        if item["slot"] not in clothes:
+            continue
+        if item["id"] == catalog["separateOutfit"]:
+            if item["slot"] != "outfit" or item.get("layers") != [] or item.get("hidesSlots"):
+                raise ValueError("Invalid separates selector")
+            continue
+        forbidden = {"includesBody", "layers", "masks", "hidesLayers", "hidesSlots", "clip"}
+        if forbidden.intersection(item):
+            raise ValueError(f"Clothing geometry belongs to its master: {item['id']}")
+        master = masters[item["silhouette"]]
+        if master["slot"] != item["slot"]:
+            raise ValueError(f"Wrong silhouette slot: {item['id']}")
+        variants = item.get("variantLayers", {})
+        if set(variants) - {layer["id"] for layer in master["layers"]}:
+            raise ValueError(f"Unknown variant layer: {item['id']}")
+        item["layers"] = []
+        for layer in master["layers"]:
+            path = variants.get(layer["id"], layer["path"])
+            if alpha(path) != alpha(layer["path"]):
+                raise ValueError(f"Variant changed the silhouette alpha: {path}")
+            item["layers"].append({**layer, "path": path})
+        item["masks"] = master.get("masks", {})
+        if item["slot"] == "outfit":
+            item["hidesSlots"] = ["top", "bottom"]
+    by_id = {item["id"]: item for item in items}
+    for slot, id in catalog["defaults"].items():
+        item = by_id[id]
+        if item["slot"] != slot or item["price"] != 0:
+            raise ValueError(f"Default must be a free item in its slot: {id}")
+    return catalog
+
+
 def build(output, external=False):
-    catalog = json.loads((ROOT / "catalog.json").read_text())
+    catalog = compile_wardrobe(json.loads((ROOT / "catalog.json").read_text()))
     paths = set()
 
     def collect(value):
@@ -78,11 +160,11 @@ def build(output, external=False):
     html = (ROOT / "index.template.html").read_text()
     commit = os.environ.get("GITHUB_SHA", "")
     build_id = commit[:7] if re.fullmatch(r"[0-9a-f]{40}", commit) else "로컬 빌드"
-    html = html.replace("/* WEB_VERSION */", f"웹 v1.6 · {build_id}")
+    html = html.replace("/* WEB_VERSION */", f"웹 v1.7 · {build_id}")
     for marker, filename in FILES.items():
         content = (ROOT / filename).read_text()
         if filename == "catalog.json":
-            content = content.replace("<", "\\u003c")
+            content = json.dumps(catalog, ensure_ascii=False).replace("<", "\\u003c")
         html = html.replace(marker, content)
     html = html.replace("/* INLINE_ENGLISH_TEMPLATE */", english_template())
     html = html.replace("/* INLINE_ENGLISH_APP */", english_script())

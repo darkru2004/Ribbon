@@ -1,5 +1,5 @@
 {
-  "schema": 1,
+  "schema": 2,
   "canvas": [
     1024,
     1536
@@ -68,8 +68,8 @@
     "accessory": "no-hair-clip",
     "room": "plain-room",
     "pet": "no-pet",
-    "top": "daily-top-lemon",
-    "bottom": "daily-bottom-denim"
+    "top": "starter-top",
+    "bottom": "starter-bottom"
   },
   "blink": {
     "half": "assets/eyes-half.png",
@@ -77,107 +77,6 @@
   },
   "reaction": "big-smile",
   "items": [
-    {
-      "id": "blue-lace",
-      "name": "하늘빛 레이스 드레스",
-      "category": "outfit",
-      "slot": "outfit",
-      "price": 65,
-      "legacyFree": true,
-      "unlock": null,
-      "preview": "assets/preview-outfit-blue.webp",
-      "layers": [
-        {
-          "id": "dress",
-          "path": "assets/outfit-blue.png",
-          "z": 40
-        },
-        {
-          "id": "neck-opening",
-          "path": "assets/neck-blue.png",
-          "z": 41
-        }
-      ],
-      "masks": {
-        "body": "assets/mask-arms-long.png"
-      },
-      "hidesSlots": [
-        "top",
-        "bottom"
-      ]
-    },
-    {
-      "id": "rose-cardigan",
-      "name": "장미 가디건과 치마",
-      "category": "outfit",
-      "slot": "outfit",
-      "price": 55,
-      "legacyFree": true,
-      "unlock": null,
-      "preview": "assets/preview-outfit-pink.webp",
-      "layers": [
-        {
-          "id": "dress",
-          "path": "assets/outfit-pink.png",
-          "z": 40
-        },
-        {
-          "id": "neck-opening",
-          "path": "assets/neck-pink.png",
-          "z": 41
-        }
-      ],
-      "masks": {
-        "body": "assets/mask-arms-short.png"
-      },
-      "hidesSlots": [
-        "top",
-        "bottom"
-      ]
-    },
-    {
-      "id": "mint-daisy",
-      "name": "민트 데이지 원피스",
-      "category": "outfit",
-      "slot": "outfit",
-      "price": 55,
-      "unlock": null,
-      "preview": "assets/preview-outfit-mint.webp",
-      "layers": [
-        {
-          "id": "dress",
-          "path": "assets/outfit-mint.png",
-          "z": 40
-        },
-        {
-          "id": "neck-opening",
-          "path": "assets/neck-pink.png",
-          "z": 41
-        }
-      ],
-      "masks": {
-        "body": "assets/mask-arms-short.png"
-      },
-      "hidesSlots": [
-        "top",
-        "bottom"
-      ]
-    },
-    {
-      "id": "basics",
-      "name": "기본 티셔츠와 반바지",
-      "category": "outfit",
-      "slot": "outfit",
-      "price": 32,
-      "legacyFree": true,
-      "unlock": null,
-      "preview": "assets/preview-basics.webp",
-      "layers": [],
-      "hidesSlots": [
-        "top",
-        "bottom"
-      ]
-    },
     {
       "id": "gold-waves",
       "name": "금빛 웨이브",
@@ -626,120 +525,6 @@
       "icon": "♡"
     },
     {
-      "id": "daily-top-lemon",
-      "name": "레몬 데이지 티셔츠",
-      "category": "top",
-      "slot": "top",
-      "price": 0,
-      "unlock": null,
-      "preview": "assets/preview-daily-top-lemon-arms.webp",
-      "layers": [
-        {
-          "id": "top",
-          "path": "assets/daily-top-lemon.png",
-          "z": 43
-        },
-        {
-          "id": "neck-opening",
-          "path": "assets/neck-daily-lemon.png",
-          "z": 44
-        }
-      ]
-    },
-    {
-      "id": "daily-top-mint",
-      "name": "민트 폴로",
-      "category": "top",
-      "slot": "top",
-      "price": 18,
-      "legacyFree": true,
-      "unlock": null,
-      "preview": "assets/preview-daily-top-mint-arms.webp",
-      "layers": [
-        {
-          "id": "top",
-          "path": "assets/daily-top-mint-body.webp",
-          "z": 43
-        }
-      ],
-      "includesBody": true
-    },
-    {
-      "id": "daily-top-lilac",
-      "name": "라일락 블라우스",
-      "category": "top",
-      "slot": "top",
-      "price": 18,
-      "legacyFree": true,
-      "unlock": null,
-      "preview": "assets/preview-daily-top-lilac-arms.webp",
-      "layers": [
-        {
-          "id": "top",
-          "path": "assets/daily-top-lilac-body.webp",
-          "z": 43
-        }
-      ],
-      "includesBody": true
-    },
-    {
-      "id": "daily-bottom-denim",
-      "name": "연청 데님 반바지",
-      "category": "bottom",
-      "slot": "bottom",
-      "price": 0,
-      "unlock": null,
-      "preview": "assets/preview-daily-bottom-denim.webp",
-      "layers": [
-        {
-          "id": "bottom",
-          "path": "assets/daily-bottom-denim-body.webp",
-          "z": 40
-        }
-      ],
-      "includesBody": true
-    },
-    {
-      "id": "daily-bottom-skirt",
-      "name": "분홍 체크 치마",
-      "category": "bottom",
-      "slot": "bottom",
-      "price": 18,
-      "legacyFree": true,
-      "unlock": null,
-      "preview": "assets/preview-daily-bottom-skirt.webp",
-      "layers": [
-        {
-          "id": "bottom",
-          "path": "assets/daily-bottom-skirt.png",
-          "z": 40
-        }
-      ],
-      "masks": {
-        "body": "assets/mask-arms-short.png"
-      }
-    },
-    {
-      "id": "daily-bottom-cream",
-      "name": "크림 와이드 팬츠",
-      "category": "bottom",
-      "slot": "bottom",
-      "price": 19,
-      "legacyFree": true,
-      "unlock": null,
-      "preview": "assets/preview-daily-bottom-cream.webp",
-      "layers": [
-        {
-          "id": "bottom",
-          "path": "assets/daily-bottom-cream.png",
-          "z": 40
-        }
-      ],
-      "masks": {
-        "body": "assets/mask-daily-trousers.png"
-      }
-    },
-    {
       "id": "plain-bob",
       "name": "심플 밤색 단발",
       "category": "hair",
@@ -774,176 +559,38 @@
       "scene": "assets/plain-room.webp"
     },
     {
-      "id": "daily-top-ribbon-hoodie",
-      "name": "토끼 리본 후드티",
+      "id": "starter-top",
+      "name": "기본 상의",
       "category": "top",
       "slot": "top",
-      "price": 23,
-      "unlock": null,
-      "preview": "assets/preview-daily-top-ribbon-hoodie-arms.webp",
-      "layers": [
-        {
-          "id": "hood-back",
-          "path": "assets/daily-top-ribbon-hoodie-back.png",
-          "z": 15
-        },
-        {
-          "id": "top",
-          "path": "assets/daily-top-ribbon-hoodie-body.webp",
-          "z": 43
-        }
-      ],
-      "includesBody": true
+      "price": 0,
+      "preview": null,
+      "icon": "♡",
+      "silhouette": "starter-top"
     },
     {
-      "id": "cream-box-tee",
-      "name": "크림 박스티",
-      "category": "top",
-      "slot": "top",
-      "price": 16,
-      "unlock": null,
-      "preview": "assets/preview-cream-box-tee-arms.webp",
-      "layers": [
-        {
-          "id": "top",
-          "path": "assets/cream-box-tee-body.webp",
-          "z": 43
-        }
-      ],
-      "includesBody": true
-    },
-    {
-      "id": "lilac-sweatshirt",
-      "name": "라일락 맨투맨",
-      "category": "top",
-      "slot": "top",
-      "price": 20,
-      "unlock": null,
-      "preview": "assets/preview-lilac-sweatshirt-arms.webp",
-      "layers": [
-        {
-          "id": "top",
-          "path": "assets/lilac-sweatshirt-body.webp",
-          "z": 43
-        }
-      ],
-      "includesBody": true
-    },
-    {
-      "id": "light-straight-jeans",
-      "name": "연청 일자 데님",
+      "id": "starter-bottom",
+      "name": "기본 하의",
       "category": "bottom",
       "slot": "bottom",
-      "price": 19,
-      "unlock": null,
-      "preview": "assets/preview-light-straight-jeans.webp",
-      "layers": [
-        {
-          "id": "bottom",
-          "path": "assets/light-straight-jeans.png",
-          "z": 40
-        }
-      ],
-      "masks": {
-        "body": "assets/mask-daily-trousers.png"
-      }
-    },
-    {
-      "id": "rose-pleated-skirt",
-      "name": "더스티핑크 플리츠",
-      "category": "bottom",
-      "slot": "bottom",
-      "price": 17,
-      "unlock": null,
-      "preview": "assets/preview-rose-pleated-skirt.webp",
-      "layers": [
-        {
-          "id": "bottom",
-          "path": "assets/rose-pleated-skirt.png",
-          "z": 40
-        }
-      ],
-      "masks": {
-        "body": "assets/mask-arms-short.png"
-      }
-    },
-    {
-      "id": "sage-joggers",
-      "name": "세이지 조거 팬츠",
-      "category": "bottom",
-      "slot": "bottom",
-      "price": 18,
-      "unlock": null,
-      "preview": "assets/preview-sage-joggers.webp",
-      "layers": [
-        {
-          "id": "bottom",
-          "path": "assets/sage-joggers.png",
-          "z": 40
-        }
-      ],
-      "masks": {
-        "body": "assets/mask-daily-trousers.png"
-      }
-    },
-    {
-      "id": "navy-midi-skirt",
-      "name": "네이비 미디 A라인 스커트",
-      "category": "bottom",
-      "slot": "bottom",
-      "price": 18,
-      "unlock": null,
-      "preview": "assets/preview-navy-midi-skirt.webp",
-      "layers": [
-        {
-          "id": "bottom",
-          "path": "assets/navy-midi-skirt.png",
-          "z": 40
-        }
-      ],
-      "masks": {
-        "body": "assets/mask-arms-short.png"
-      }
-    },
-    {
-      "id": "ivory-tiered-skirt",
-      "name": "아이보리 롱 티어드 스커트",
-      "category": "bottom",
-      "slot": "bottom",
-      "price": 22,
-      "unlock": null,
-      "preview": "assets/preview-ivory-tiered-skirt.webp",
-      "layers": [
-        {
-          "id": "bottom",
-          "path": "assets/ivory-tiered-skirt.png",
-          "z": 40
-        }
-      ],
-      "masks": {
-        "body": "assets/mask-arms-short.png"
-      }
-    },
-    {
-      "id": "red-football-jersey",
-      "name": "레드 축구 유니폼",
-      "category": "top",
-      "slot": "top",
-      "price": 23,
-      "unlock": null,
-      "preview": "assets/preview-jersey-hip-pose.webp",
-      "layers": [
-        {
-          "id": "top",
-          "path": "assets/jersey-hip-pose.webp",
-          "z": 43
-        }
-      ],
-      "includesBody": true
+      "price": 0,
+      "preview": null,
+      "icon": "♡",
+      "silhouette": "starter-bottom"
     }
   ],
   "audio": {
     "roomMusic": "assets/music-room.ogg"
   },
-  "separateOutfit": "daily-separates"
+  "separateOutfit": "daily-separates",
+  "silhouettes": {
+    "starter-top": {
+      "slot": "top",
+      "layers": []
+    },
+    "starter-bottom": {
+      "slot": "bottom",
+      "layers": []
+    }
+  }
 }
