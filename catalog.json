@@ -632,7 +632,7 @@
       "slot": "top",
       "price": 0,
       "unlock": null,
-      "preview": "assets/preview-daily-top-lemon.webp",
+      "preview": "assets/preview-daily-top-lemon-arms.webp",
       "layers": [
         {
           "id": "top",
@@ -654,7 +654,7 @@
       "price": 18,
       "legacyFree": true,
       "unlock": null,
-      "preview": "assets/preview-daily-top-mint.webp",
+      "preview": "assets/preview-daily-top-mint-arms.webp",
       "layers": [
         {
           "id": "top",
@@ -672,7 +672,7 @@
       "price": 18,
       "legacyFree": true,
       "unlock": null,
-      "preview": "assets/preview-daily-top-lilac.webp",
+      "preview": "assets/preview-daily-top-lilac-arms.webp",
       "layers": [
         {
           "id": "top",
@@ -782,7 +782,7 @@
       "slot": "top",
       "price": 23,
       "unlock": null,
-      "preview": "assets/preview-daily-top-ribbon-hoodie.webp",
+      "preview": "assets/preview-daily-top-ribbon-hoodie-arms.webp",
       "layers": [
         {
           "id": "hood-back",
@@ -804,7 +804,7 @@
       "slot": "top",
       "price": 16,
       "unlock": null,
-      "preview": "assets/preview-cream-box-tee.webp",
+      "preview": "assets/preview-cream-box-tee-arms.webp",
       "layers": [
         {
           "id": "top",
@@ -821,7 +821,7 @@
       "slot": "top",
       "price": 20,
       "unlock": null,
-      "preview": "assets/preview-lilac-sweatshirt.webp",
+      "preview": "assets/preview-lilac-sweatshirt-arms.webp",
       "layers": [
         {
           "id": "top",
@@ -933,7 +933,7 @@
       "slot": "top",
       "price": 23,
       "unlock": null,
-      "preview": "assets/preview-red-football-jersey.webp",
+      "preview": "assets/preview-red-football-jersey-arms.webp",
       "layers": [
         {
           "id": "top",
