@@ -560,13 +560,13 @@
     },
     {
       "id": "starter-top",
-      "name": "기본 상의",
+      "name": "아이보리 슬림핏 반팔",
       "category": "top",
       "slot": "top",
       "price": 0,
-      "preview": null,
+      "preview": "assets/preview-fitted-tee.png",
       "icon": "♡",
-      "silhouette": "starter-top"
+      "silhouette": "fitted-tee"
     },
     {
       "id": "starter-bottom",
@@ -577,6 +577,18 @@
       "preview": null,
       "icon": "♡",
       "silhouette": "starter-bottom"
+    },
+    {
+      "id": "fitted-tee-rose",
+      "name": "로즈 핑크 슬림핏 반팔",
+      "category": "top",
+      "slot": "top",
+      "price": 0,
+      "preview": "assets/preview-fitted-tee-rose.png",
+      "silhouette": "fitted-tee",
+      "variantLayers": {
+        "top": "assets/fitted-tee-rose.png"
+      }
     }
   ],
   "audio": {
@@ -584,13 +596,22 @@
   },
   "separateOutfit": "daily-separates",
   "silhouettes": {
-    "starter-top": {
-      "slot": "top",
-      "layers": []
-    },
     "starter-bottom": {
       "slot": "bottom",
       "layers": []
+    },
+    "fitted-tee": {
+      "slot": "top",
+      "layers": [
+        {
+          "id": "top",
+          "path": "assets/fitted-tee-master.png",
+          "z": 43
+        }
+      ],
+      "masks": {
+        "body": "assets/fitted-tee-body-mask.png"
+      }
     }
   }
 }
