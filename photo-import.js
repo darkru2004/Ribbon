@@ -112,7 +112,9 @@ async function recognizePhoto(grid, rows, pages, schedule, progress) {
                 rows - 1,
                 Math.floor((((line.bbox.y0 + line.bbox.y1) * 0.5) / grid.height) * rows),
               );
-              result[row][i] = (result[row][i] + ' ' + line.text.trim()).trim();
+              const text = line.text.trim().replace(/\b(ls|fs)(?=\b|\d)/gi, code => code.toUpperCase())
+                .replace(/\b(LS|FS)(?=\d)/g, '$1 ');
+              result[row][i] = (result[row][i] + ' ' + text).trim();
             }
       }
       return result;

@@ -1087,7 +1087,8 @@ function showResults() {
 byId('word-search').oninput=()=>openHome(false);
 byId('word-filter').onchange=()=>openHome(false);
 byId('word-order').onchange=()=>openHome(false);
-mountPhotoImport(byId('vocab-photo'),false,items=>{
+if (typeof mountPhotoImport !== 'function') byId('vocab-photo').closest('details').hidden=true;
+else mountPhotoImport(byId('vocab-photo'),false,items=>{
   const current=readWordRows().filter(item=>item.word || item.meaning || item.example || item.translation);
   renderWordRows([...current,...items.map(item=>({...item,fromPhoto:true}))]);
   dirtyEntry=true;updateCount();
