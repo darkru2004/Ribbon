@@ -430,7 +430,7 @@
       "name": "토끼 모찌",
       "category": "pet",
       "slot": "pet",
-      "price": 90,
+      "price": 60,
       "unlock": null,
       "preview": "assets/preview-pet-mochi.webp",
       "layers": [],
