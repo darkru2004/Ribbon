@@ -82,13 +82,37 @@
     return equipped.filter(item => !suppressed.has(item.slot));
   }
 
+  // Coordinates refer to the shared 1024 × 1536 avatar canvas.
+  const avatarBodyClips = {
+    head: "polygon(0 0, 100% 0, 100% 21.09375%, 0 21.09375%)",
+    lower: "polygon(31.25% 45.5729167%, 68.75% 45.5729167%, 68.75% 100%, 31.25% 100%)",
+    headAndUpper: "polygon(0 0, 100% 0, 100% 100%, 68.75% 100%, 68.75% 45.5729167%, 31.25% 45.5729167%, 31.25% 100%, 0 100%)"
+  };
+
+  function avatarBaseLayers(active, masks) {
+    const upper = active.some(item => item.slot === "top" && item.includesBody === true);
+    const lower = active.some(item => item.slot === "bottom" && item.includesBody === true);
+    if (!upper && !lower) return catalog.baseLayers;
+
+    return catalog.baseLayers.flatMap(layer => {
+      if (layer.id !== "body") return [layer];
+      if (!upper) {
+        // Legacy tops depend on the lower garment to mask the base shirt.
+        masks.body ??= "assets/mask-arms-short.png";
+        return [{ ...layer, clip: avatarBodyClips.headAndUpper }];
+      }
+      const faceBase = { ...layer, id: "body-head", clip: avatarBodyClips.head };
+      return lower ? [faceBase] : [faceBase, { ...layer, clip: avatarBodyClips.lower }];
+    });
+  }
+
   function visibleLayers() {
     const active = equippedItems(state.look);
     const masks = Object.assign({}, ...active.map(item => item.masks ?? {}));
     const hiddenLayers = new Set(active.flatMap(item => item.hidesLayers ?? []));
     const face = allItems.get(reaction ?? state.look.face);
     const layers = [
-      ...catalog.baseLayers,
+      ...avatarBaseLayers(active, masks),
       ...active.filter(item => item.slot !== "face").flatMap(item => item.layers),
       ...face.layers.map(layer => layer.blinks && blink ? { ...layer, path: catalog.blink[blink] } : layer)
     ];
@@ -145,6 +169,7 @@
         image.dataset.path = layer.path;
       }
       image.style.zIndex = layer.z;
+      image.style.clipPath = layer.clip ?? "";
       image.classList.toggle("sway", layer.animation === "sway");
       const maskImage = layer.mask ? `url("${artUrl(layer.mask)}")` : "";
       image.style.maskImage = maskImage;
