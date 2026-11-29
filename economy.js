@@ -13,15 +13,24 @@ function createRibbonEconomy(items, byId, artUrl, inventoryChanged, celebrate, v
   const dateLabel = new Intl.DateTimeFormat("ko-KR", { month: "long", day: "numeric", weekday: "long" });
   const dayLabels = ["월", "화", "수", "목", "금", "토", "일"];
 
-  function read() {
-    const raw = localStorage.getItem(key);
-    if (raw === null) return empty();
-    const value = JSON.parse(raw);
+  function read(raw = localStorage.getItem(key), onMigration = () => {}) {
+    const value = raw === null ? empty() : JSON.parse(raw);
     if (!Array.isArray(value?.tasks) || !value.ledger || typeof value.ledger !== "object" || Array.isArray(value.ledger)) {
       throw new Error("Invalid economy data");
     }
     if (value.favorites === undefined) value.favorites = [];
     if (!Array.isArray(value.favorites)) throw new Error("Invalid favorites data");
+    if (!value.ledger["starter:wardrobe"]) {
+      const existing = raw !== null || [ribbonStorageKeys.look, ribbonStorageKeys.looks, ribbonStorageKeys.english, ribbonStorageKeys.legacyEnglish]
+        .some(storageKey => localStorage.getItem(storageKey) !== null);
+      addTransaction(value, "starter:wardrobe", existing ? 0 : 50);
+      onMigration();
+      if (existing) {
+        for (const item of saleItems.filter(item => item.legacyFree)) {
+          addTransaction(value, "legacy-item:" + item.id, 0);
+        }
+      }
+    }
     return value;
   }
 
@@ -30,14 +39,15 @@ function createRibbonEconomy(items, byId, artUrl, inventoryChanged, celebrate, v
   }
 
   function owns(item, value = snapshot) {
-    return item.price === 0 || Boolean(value.ledger["purchase:" + item.id]);
+    return item.price === 0 || Boolean(value.ledger["purchase:" + item.id] || value.ledger["legacy-item:" + item.id]);
   }
 
   function mutate(update) {
     const commit = () => {
-      const latest = read();
+      let migrated = false;
+      const latest = read(undefined, () => { migrated = true; });
       const result = update(latest);
-      if (result.changed) localStorage.setItem(key, JSON.stringify(latest));
+      if (result.changed || migrated) localStorage.setItem(key, JSON.stringify(latest));
       snapshot = latest;
       return result;
     };

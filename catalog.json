@@ -61,12 +61,12 @@
     }
   ],
   "defaults": {
-    "outfit": "blue-lace",
-    "hair": "gold-waves",
+    "outfit": "daily-separates",
+    "hair": "plain-bob",
     "face": "gentle-smile",
-    "shoes": "ribbon-shoes",
+    "shoes": "barefoot",
     "accessory": "no-hair-clip",
-    "room": "lilac-room",
+    "room": "plain-room",
     "pet": "no-pet",
     "top": "daily-top-lemon",
     "bottom": "daily-bottom-denim"
@@ -82,7 +82,8 @@
       "name": "하늘빛 레이스 드레스",
       "category": "outfit",
       "slot": "outfit",
-      "price": 0,
+      "price": 65,
+      "legacyFree": true,
       "unlock": null,
       "preview": "assets/preview-outfit-blue.webp",
       "layers": [
@@ -110,7 +111,8 @@
       "name": "장미 가디건과 치마",
       "category": "outfit",
       "slot": "outfit",
-      "price": 0,
+      "price": 55,
+      "legacyFree": true,
       "unlock": null,
       "preview": "assets/preview-outfit-pink.webp",
       "layers": [
@@ -138,7 +140,7 @@
       "name": "민트 데이지 원피스",
       "category": "outfit",
       "slot": "outfit",
-      "price": 10,
+      "price": 55,
       "unlock": null,
       "preview": "assets/preview-outfit-mint.webp",
       "layers": [
@@ -180,7 +182,8 @@
       "name": "금빛 웨이브",
       "category": "hair",
       "slot": "hair",
-      "price": 0,
+      "price": 19,
+      "legacyFree": true,
       "unlock": null,
       "preview": "assets/preview-hair-waves.webp",
       "layers": [
@@ -203,7 +206,8 @@
       "name": "리본 단발",
       "category": "hair",
       "slot": "hair",
-      "price": 0,
+      "price": 16,
+      "legacyFree": true,
       "unlock": null,
       "preview": "assets/preview-hair-bob.webp",
       "layers": [
@@ -291,7 +295,8 @@
       "name": "라벤더 리본 구두",
       "category": "shoes",
       "slot": "shoes",
-      "price": 0,
+      "price": 14,
+      "legacyFree": true,
       "unlock": null,
       "preview": "assets/preview-shoes-ribbon.webp",
       "layers": [
@@ -321,7 +326,7 @@
       "name": "밤빛 양갈래",
       "category": "hair",
       "slot": "hair",
-      "price": 15,
+      "price": 20,
       "unlock": null,
       "preview": "assets/preview-hair-chestnut.webp",
       "layers": [
@@ -344,7 +349,7 @@
       "name": "허니 끈 구두",
       "category": "shoes",
       "slot": "shoes",
-      "price": 12,
+      "price": 16,
       "unlock": null,
       "preview": "assets/preview-shoes-honey.webp",
       "layers": [
@@ -363,7 +368,7 @@
       "name": "데이지 꽃핀",
       "category": "accessory",
       "slot": "accessory",
-      "price": 6,
+      "price": 10,
       "unlock": null,
       "preview": "assets/preview-pin-daisy.webp",
       "layers": [
@@ -391,7 +396,8 @@
       "name": "라일락 방",
       "category": "room",
       "slot": "room",
-      "price": 0,
+      "price": 65,
+      "legacyFree": true,
       "unlock": null,
       "preview": "assets/preview-room.webp",
       "layers": [],
@@ -402,7 +408,7 @@
       "name": "햇살 정원",
       "category": "room",
       "slot": "room",
-      "price": 20,
+      "price": 80,
       "unlock": null,
       "preview": "assets/preview-garden.webp",
       "layers": [],
@@ -424,7 +430,7 @@
       "name": "토끼 모찌",
       "category": "pet",
       "slot": "pet",
-      "price": 15,
+      "price": 90,
       "unlock": null,
       "preview": "assets/preview-pet-mochi.webp",
       "layers": [],
@@ -468,7 +474,8 @@
       "name": "민트 폴로",
       "category": "top",
       "slot": "top",
-      "price": 0,
+      "price": 18,
+      "legacyFree": true,
       "unlock": null,
       "preview": "assets/preview-daily-top-mint.webp",
       "layers": [
@@ -489,7 +496,8 @@
       "name": "라일락 블라우스",
       "category": "top",
       "slot": "top",
-      "price": 0,
+      "price": 18,
+      "legacyFree": true,
       "unlock": null,
       "preview": "assets/preview-daily-top-lilac.webp",
       "layers": [
@@ -529,7 +537,8 @@
       "name": "분홍 체크 치마",
       "category": "bottom",
       "slot": "bottom",
-      "price": 0,
+      "price": 18,
+      "legacyFree": true,
       "unlock": null,
       "preview": "assets/preview-daily-bottom-skirt.webp",
       "layers": [
@@ -548,7 +557,8 @@
       "name": "크림 와이드 팬츠",
       "category": "bottom",
       "slot": "bottom",
-      "price": 0,
+      "price": 19,
+      "legacyFree": true,
       "unlock": null,
       "preview": "assets/preview-daily-bottom-cream.webp",
       "layers": [
@@ -601,7 +611,7 @@
       "name": "토끼 리본 후드티",
       "category": "top",
       "slot": "top",
-      "price": 10,
+      "price": 23,
       "unlock": null,
       "preview": "assets/preview-daily-top-ribbon-hoodie.webp",
       "layers": [
@@ -627,7 +637,7 @@
       "name": "크림 박스티",
       "category": "top",
       "slot": "top",
-      "price": 5,
+      "price": 16,
       "unlock": null,
       "preview": "assets/preview-cream-box-tee.webp",
       "layers": [
@@ -648,7 +658,7 @@
       "name": "라일락 맨투맨",
       "category": "top",
       "slot": "top",
-      "price": 8,
+      "price": 20,
       "unlock": null,
       "preview": "assets/preview-lilac-sweatshirt.webp",
       "layers": [
@@ -669,7 +679,7 @@
       "name": "연청 일자 데님",
       "category": "bottom",
       "slot": "bottom",
-      "price": 8,
+      "price": 19,
       "unlock": null,
       "preview": "assets/preview-light-straight-jeans.webp",
       "layers": [
@@ -688,7 +698,7 @@
       "name": "더스티핑크 플리츠",
       "category": "bottom",
       "slot": "bottom",
-      "price": 5,
+      "price": 17,
       "unlock": null,
       "preview": "assets/preview-rose-pleated-skirt.webp",
       "layers": [
@@ -707,7 +717,7 @@
       "name": "세이지 조거 팬츠",
       "category": "bottom",
       "slot": "bottom",
-      "price": 8,
+      "price": 18,
       "unlock": null,
       "preview": "assets/preview-sage-joggers.webp",
       "layers": [
@@ -726,7 +736,7 @@
       "name": "네이비 미디 A라인 스커트",
       "category": "bottom",
       "slot": "bottom",
-      "price": 7,
+      "price": 18,
       "unlock": null,
       "preview": "assets/preview-navy-midi-skirt.webp",
       "layers": [
@@ -745,7 +755,7 @@
       "name": "아이보리 롱 티어드 스커트",
       "category": "bottom",
       "slot": "bottom",
-      "price": 9,
+      "price": 22,
       "unlock": null,
       "preview": "assets/preview-ivory-tiered-skirt.webp",
       "layers": [
@@ -764,7 +774,7 @@
       "name": "레드 축구 유니폼",
       "category": "top",
       "slot": "top",
-      "price": 8,
+      "price": 23,
       "unlock": null,
       "preview": "assets/preview-red-football-jersey.webp",
       "layers": [
