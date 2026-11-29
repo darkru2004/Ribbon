@@ -2,6 +2,7 @@ from argparse import ArgumentParser
 from base64 import b64encode
 import json
 import mimetypes
+import os
 import re
 from pathlib import Path
 
@@ -75,6 +76,9 @@ def build(output, external=False):
                 mime = "audio/ogg"
             assets[path] = f"data:{mime};base64,{b64encode(file.read_bytes()).decode('ascii')}"
     html = (ROOT / "index.template.html").read_text()
+    commit = os.environ.get("GITHUB_SHA", "")
+    build_id = commit[:7] if re.fullmatch(r"[0-9a-f]{40}", commit) else "로컬 빌드"
+    html = html.replace("/* WEB_VERSION */", f"웹 v1.6 · {build_id}")
     for marker, filename in FILES.items():
         content = (ROOT / filename).read_text()
         if filename == "catalog.json":

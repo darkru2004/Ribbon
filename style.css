@@ -7,6 +7,7 @@ button:focus-visible{outline:3px solid #8055ae;outline-offset:3px}
 .header,.brand,.wardrobe-head,.selection-head,.actions{display:flex;align-items:center;justify-content:space-between}
 .header{margin-bottom:23px;gap:12px}
 .brand{gap:13px;justify-content:flex-start}
+.web-version{display:block;margin-top:3px;color:#654e78;font-size:11px;line-height:1.25;white-space:nowrap}
 .emblem{display:grid;place-items:center;width:52px;height:52px;background:#fcf7ff;border:1px solid #ddcaec;border-radius:18px;color:#946eb2;font-size:28px;box-shadow:0 3px 10px #aa88bc18}
 .brand p,.wardrobe-head p{font:700 11px/1.3 Georgia,serif;letter-spacing:.18em;margin:0 0 3px;color:#765b89}
 h1,h2,h3{margin:0;letter-spacing:-.04em}
