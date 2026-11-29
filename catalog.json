@@ -693,13 +693,11 @@
       "layers": [
         {
           "id": "bottom",
-          "path": "assets/daily-bottom-denim.png",
+          "path": "assets/daily-bottom-denim-body.webp",
           "z": 40
         }
       ],
-      "masks": {
-        "body": "assets/mask-arms-short.png"
-      }
+      "includesBody": true
     },
     {
       "id": "daily-bottom-skirt",
@@ -933,11 +931,11 @@
       "slot": "top",
       "price": 23,
       "unlock": null,
-      "preview": "assets/preview-red-football-jersey-arms.webp",
+      "preview": "assets/preview-jersey-hip-pose.webp",
       "layers": [
         {
           "id": "top",
-          "path": "assets/red-football-jersey-body.webp",
+          "path": "assets/jersey-hip-pose.webp",
           "z": 43
         }
       ],
