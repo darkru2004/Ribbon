@@ -1,7 +1,10 @@
 <manifest xmlns:android="http://schemas.android.com/apk/res/android"
-    package="kr.ribbonatelier.app" android:versionCode="5" android:versionName="1.4">
+    package="kr.ribbonatelier.app" android:versionCode="6" android:versionName="1.5">
     <uses-sdk android:minSdkVersion="23" android:targetSdkVersion="34" />
     <uses-permission android:name="android.permission.INTERNET" />
+    <queries>
+        <intent><action android:name="android.intent.action.TTS_SERVICE" /></intent>
+    </queries>
     <application android:label="리본 아틀리에" android:icon="@drawable/ribbon_icon"
         android:theme="@style/RibbonTheme" android:usesCleartextTraffic="false"
         android:allowBackup="false">

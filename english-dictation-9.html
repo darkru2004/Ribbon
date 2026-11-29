@@ -975,17 +975,24 @@ function show(panel) {
 
 function stopSpeech() {
   speechId += 1;
+  window.ribbonStopSpeech?.();
   if ('speechSynthesis' in window) window.speechSynthesis.cancel();
 }
 
 function speak(text, rate, status = audioStatus) {
   stopSpeech();
   status.textContent = '';
+  const thisSpeech = speechId;
+  if (window.ribbonSpeak) {
+    window.ribbonSpeak(text, rate, message => {
+      if (thisSpeech === speechId) status.textContent = message;
+    });
+    return;
+  }
   if (!('speechSynthesis' in window) || !('SpeechSynthesisUtterance' in window)) {
     status.textContent = '이 브라우저에서 음성 재생을 사용할 수 없어.';
     return;
   }
-  const thisSpeech = speechId;
   const voice = new SpeechSynthesisUtterance(text);
   const englishVoices = window.speechSynthesis.getVoices().filter(item => /^en(?:[-_]|$)/i.test(item.lang));
   const chosenVoice = englishVoices.find(item => /^en[-_]US$/i.test(item.lang) && item.localService)

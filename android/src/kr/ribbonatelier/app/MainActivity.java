@@ -24,6 +24,9 @@ import android.webkit.WebViewClient;
 import android.widget.Toast;
 
 import org.json.JSONObject;
+import android.speech.tts.TextToSpeech;
+import android.speech.tts.UtteranceProgressListener;
+import java.util.Locale;
 
 import java.io.OutputStream;
 import java.io.ByteArrayOutputStream;
@@ -39,6 +42,10 @@ public final class MainActivity extends Activity {
     private static final int PHOTO = 3;
     private static final int MAX_PHOTO_EDGE = 4200;
     private WebView web;
+    private TextToSpeech speech;
+    private boolean speechInitialized;
+    private boolean speechAvailable;
+    private Runnable pendingSpeech;
     private WebMessagePort photoRequester;
     private Uri nativeCapture;
     private ValueCallback<Uri[]> filePicker;
@@ -52,6 +59,7 @@ public final class MainActivity extends Activity {
         super.onCreate(state);
         web = new WebView(this);
         setContentView(web);
+        speech = new TextToSpeech(this, status -> web.post(() -> initializeSpeech(status)));
         web.getSettings().setJavaScriptEnabled(true);
         web.getSettings().setDomStorageEnabled(true);
         web.getSettings().setAllowFileAccess(false);
@@ -62,6 +70,7 @@ public final class MainActivity extends Activity {
             }
 
             @Override public void onPageStarted(WebView view, String url, android.graphics.Bitmap icon) {
+                stopSpeech();
                 loaded = false;
                 if (exportPort != null) {
                     exportPort.close();
@@ -165,6 +174,10 @@ public final class MainActivity extends Activity {
                     String command = message.getData();
                     if ("photo:camera".equals(command) || "photo:gallery".equals(command)) {
                         openPhoto(port, "photo:camera".equals(command));
+                    } else if ("speech:stop".equals(command)) {
+                        stopSpeech();
+                    } else if (command != null && command.startsWith("speech:play:")) {
+                        requestSpeech(command.substring("speech:play:".length()));
                     } else {
                         openExport(command);
                     }
@@ -179,10 +192,25 @@ public final class MainActivity extends Activity {
                 if(event.data!=='ribbon-apk-export' || event.ports.length!==1) return;
                 const port=event.ports[0];
                 let photoCallback;
+                let speechId = 0;
+                let speechCallback;
+                window.ribbonStopSpeech = () => {
+                  speechCallback = null;
+                  port.postMessage('speech:stop');
+                };
+                window.ribbonSpeak = (text, rate, onError) => {
+                  speechCallback = onError;
+                  port.postMessage('speech:play:' + JSON.stringify({text, rate, id:String(++speechId)}));
+                };
                 port.onmessage = ({data}) => {
+                  const result = JSON.parse(data);
+                  if (result.type === 'speech') {
+                    if (result.id === String(speechId)) speechCallback?.(result.error);
+                    return;
+                  }
                   const callback = photoCallback;
                   photoCallback = null;
-                  callback?.(JSON.parse(data));
+                  callback?.(result);
                 };
                 window.ribbonRequestPhoto = (camera, callback) => {
                   if(photoCallback) return false;
@@ -210,6 +238,75 @@ public final class MainActivity extends Activity {
                 ports[1].close();
             }
         });
+    }
+
+    private void initializeSpeech(int status) {
+        if (speech == null) return;
+        speechInitialized = true;
+        if (status == TextToSpeech.SUCCESS) {
+            speechAvailable = speech.setLanguage(Locale.US) >= TextToSpeech.LANG_AVAILABLE
+                || speech.setLanguage(Locale.ENGLISH) >= TextToSpeech.LANG_AVAILABLE;
+            speech.setOnUtteranceProgressListener(new UtteranceProgressListener() {
+                @Override public void onStart(String id) {}
+                @Override public void onDone(String id) {}
+                @Override public void onError(String id) {
+                    runOnUiThread(() -> speechError(id, "영어 발음을 재생하지 못했어요. 태블릿의 영어 음성을 확인해 주세요."));
+                }
+            });
+        }
+        Runnable request = pendingSpeech;
+        pendingSpeech = null;
+        if (request != null) request.run();
+    }
+
+    private void requestSpeech(String command) {
+        if (command.length() > 8000) return;
+        try {
+            JSONObject request = new JSONObject(command);
+            String text = request.getString("text").trim();
+            String id = request.getString("id");
+            if (text.isEmpty() || text.length() > TextToSpeech.getMaxSpeechInputLength()
+                    || !id.matches("[0-9]{1,12}")) return;
+            double rate = request.optDouble("rate", 1);
+            Runnable play = () -> {
+                if (!speechAvailable) {
+                    speechError(id, "태블릿 설정의 텍스트 읽어주기에서 영어 음성을 설치해 주세요.");
+                    return;
+                }
+                speech.setSpeechRate((float) Math.max(0.5, Math.min(1.5, rate)));
+                if (speech.speak(text, TextToSpeech.QUEUE_FLUSH, null, id) == TextToSpeech.ERROR) {
+                    speechError(id, "영어 발음을 재생하지 못했어요.");
+                }
+            };
+            if (speechInitialized) play.run();
+            else pendingSpeech = play;
+        } catch (org.json.JSONException ignored) {}
+    }
+
+    private void speechError(String id, String message) {
+        if (exportPort == null || !loaded) return;
+        exportPort.postMessage(new WebMessage("{\"type\":\"speech\",\"id\":" + JSONObject.quote(id)
+            + ",\"error\":" + JSONObject.quote(message) + "}"));
+    }
+
+    private void stopSpeech() {
+        pendingSpeech = null;
+        if (speechInitialized) speech.stop();
+    }
+
+    @Override protected void onPause() {
+        stopSpeech();
+        super.onPause();
+    }
+
+    @Override protected void onDestroy() {
+        pendingSpeech = null;
+        if (speech != null) {
+            speech.shutdown();
+            speech = null;
+            speechInitialized = false;
+        }
+        super.onDestroy();
     }
 
     private void openPhoto(WebMessagePort port, boolean camera) {
