@@ -18,7 +18,9 @@ jobs:
     steps:
       - uses: actions/checkout@v4
       - name: Build standalone HTML
-        run: python3 build.py _site/index.html
+        run: |
+          python3 build.py _site/index.html
+          cp android/Ribbon-Atelier-1.1.apk _site/
       - uses: actions/upload-pages-artifact@v3
         with:
           path: _site
