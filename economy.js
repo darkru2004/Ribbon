@@ -7,6 +7,11 @@ function createRibbonEconomy(items, byId, artUrl, inventoryChanged, celebrate, v
   const empty = () => ({ tasks: [], ledger: {}, favorites: [] });
   let snapshot = empty();
   let view = "wardrobe";
+  let shopCategory = "all";
+  const shopCategories = [
+    ["all", "전체"], ["outfit", "세트·드레스"], ["top", "상의"], ["bottom", "하의"],
+    ["hair", "머리"], ["shoes", "신발"], ["accessory", "액세서리"], ["room", "배경"], ["pet", "펫"]
+  ];
   let selectedDay = today();
   let childWeekOffset = 0;
   let editingId = null;
@@ -21,6 +26,10 @@ function createRibbonEconomy(items, byId, artUrl, inventoryChanged, celebrate, v
     }
     if (value.favorites === undefined) value.favorites = [];
     if (!Array.isArray(value.favorites)) throw new Error("Invalid favorites data");
+    if (value.ledger["starter:wardrobe"]?.amount === 0 && !value.ledger["legacy-item:basics"]) {
+      addTransaction(value, "legacy-item:basics", 0);
+      onMigration();
+    }
     if (!value.ledger["starter:wardrobe"]) {
       const existing = raw !== null || [ribbonStorageKeys.look, ribbonStorageKeys.looks, ribbonStorageKeys.english, ribbonStorageKeys.legacyEnglish]
         .some(storageKey => localStorage.getItem(storageKey) !== null);
@@ -411,7 +420,11 @@ function createRibbonEconomy(items, byId, artUrl, inventoryChanged, celebrate, v
   function renderShop() {
     const list = byId("shop-items");
     list.textContent = "";
+    for (const button of byId("shop-categories").children) {
+      button.setAttribute("aria-pressed", String(button.dataset.category === shopCategory));
+    }
     for (const item of saleItems) {
+      if (shopCategory !== "all" && item.slot !== shopCategory) continue;
       const row = element("article", "", "shop-row");
       const picture = element("img");
       picture.alt = "";
@@ -674,6 +687,17 @@ function createRibbonEconomy(items, byId, artUrl, inventoryChanged, celebrate, v
   }
 
   function start() {
+    const categories = byId("shop-categories");
+    for (const [id, label] of shopCategories) {
+      if (id !== "all" && !saleItems.some(item => item.slot === id)) continue;
+      const button = scheduleButton(label, () => {
+        shopCategory = id;
+        renderShop();
+        byId("shop-items").scrollTop = 0;
+      });
+      button.dataset.category = id;
+      categories.append(button);
+    }
     for (const [id, step] of [["prev", -1], ["today", 0], ["next", 1]]) {
       byId("child-week-" + id).onclick = () => {
         childWeekOffset = step ? childWeekOffset + step : 0;
@@ -741,6 +765,7 @@ function createRibbonEconomy(items, byId, artUrl, inventoryChanged, celebrate, v
 
   try { snapshot = read(); } catch {}
   function openShop(id) {
+    shopCategory = saleItems.find(item => item.id === id)?.slot ?? "all";
     switchView("shop");
     const button = [...byId("shop-items").querySelectorAll("[data-buy]")].find(node => node.dataset.buy === id);
     button?.closest("article")?.scrollIntoView({ block: "nearest" });

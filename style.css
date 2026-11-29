@@ -289,3 +289,28 @@ body.motion-off .pet-ears,body.motion-off .room-pet.greet .pet-sprite{animation:
 .child-day[aria-current=date] { border-color: #a878bc; background: #faf2fd; }
 .child-day h3, .child-day .economy-empty { margin: .3rem 0; }
 .child-day .task-row { margin-top: .35rem; }
+
+.shop-categories { display:flex; flex-wrap:wrap; gap:6px; margin:0 0 10px; }
+.shop-categories button { min-height:44px; padding:5px 12px; border:1px solid var(--line); border-radius:12px; background:#fff; font-weight:700; }
+.shop-categories button[aria-pressed=true] { background:#eee1f5; border-color:#cdb1dc; color:#593874; }
+
+@media (min-width:700px) {
+  .shell { width:min(1500px,100%); padding:14px clamp(16px,2vw,30px) 22px; }
+  .header { margin-bottom:12px; }
+  .game-tabs { margin-bottom:12px; }
+  .layout { gap:14px; grid-template-columns:minmax(0, 42fr) minmax(0, 58fr); }
+  .wardrobe { padding:18px; }
+  .stage { min-height:clamp(460px, calc(100svh - 140px), 820px); }
+  .items { grid-template-columns:repeat(auto-fit,minmax(112px,1fr)); max-height:none; align-content:start; }
+  .shop-items { grid-template-columns:repeat(auto-fill,minmax(136px,1fr)); align-items:stretch; overflow:visible; max-height:none; }
+  .shop-row { flex-direction:column; align-items:stretch; text-align:center; padding:8px; }
+  .shop-row img { width:100%; height:96px; }
+  .shop-row button { margin-top:auto; }
+  body:is([data-view=tasks],[data-view=parent]) .layout { grid-template-columns:minmax(0,1fr); }
+  body:is([data-view=tasks],[data-view=parent]) .stage { display:none; }
+  #tasks-list { grid-template-columns:repeat(2,minmax(0,1fr)); align-items:start; }
+  .english-pane { width:min(100%,1000px); }
+}
+@media (min-width:1050px) {
+  #tasks-list { grid-template-columns:repeat(4,minmax(0,1fr)); }
+}
