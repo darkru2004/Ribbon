@@ -22,11 +22,11 @@ function photoCanvas(width, height) {
 function straightenPhoto(source, corners) {
   const points = corners.map(([x, y]) => [x * source.width, y * source.height]);
   const distance = (a, b) => Math.hypot(a[0] - b[0], a[1] - b[1]);
-  const width = 1800;
-  const ratio =
-    (distance(points[0], points[3]) + distance(points[1], points[2])) /
-    (distance(points[0], points[1]) + distance(points[3], points[2]));
-  const output = photoCanvas(width, Math.min(3000, Math.max(480, Math.round(width * ratio))));
+  const cropWidth = (distance(points[0], points[1]) + distance(points[3], points[2])) / 2;
+  const cropHeight = (distance(points[0], points[3]) + distance(points[1], points[2])) / 2;
+  const scale = Math.min(3600 / Math.max(cropWidth, cropHeight), Math.max(1, 1800 / cropWidth));
+  const width = Math.max(1, Math.round(cropWidth * scale));
+  const output = photoCanvas(width, Math.max(1, Math.round(cropHeight * scale)));
   const ctx = output.getContext('2d');
   // Map narrow strips along the photographed table, including tilted rows.
   const input = source.getContext('2d').getImageData(0, 0, source.width, source.height);
@@ -45,9 +45,9 @@ function straightenPhoto(source, corners) {
       );
       const from = (sy * source.width + sx) * 4,
         to = (y * width + x) * 4;
-      pixels.data[to] = input.data[from];
-      pixels.data[to + 1] = input.data[from + 1];
-      pixels.data[to + 2] = input.data[from + 2];
+      const gray = (input.data[from] * 3 + input.data[from + 1] * 6 + input.data[from + 2]) / 10;
+      const contrast = (gray - 128) * 1.25 + 145;
+      pixels.data[to] = pixels.data[to + 1] = pixels.data[to + 2] = contrast;
       pixels.data[to + 3] = 255;
     }
   }
@@ -70,12 +70,10 @@ function readVocabularyLines(lines) {
     if (en) english.push(en);
     if (ko) korean.push(ko);
   }
-  const index = english.findIndex((s) => /^[a-z]+(?:[-'][a-z]+)*$/i.test(s) && s.length > 1);
+  const index = english.findIndex((s) => /^[a-z]+(?:[-'][a-z]+)*$/i.test(s) && (s.length > 1 || /^[ai]$/i.test(s)));
   return {
     word: english[index] || '',
     meaning: korean[0] || '',
-    example: english.slice(index + 1).join(' '),
-    translation: korean.slice(1).join(' '),
   };
 }
 
@@ -125,15 +123,24 @@ async function recognizePhoto(grid, rows, pages, schedule, progress) {
         progress(result.length + 1 + ' / ' + rows * pages + '번 단어 읽는 중…');
         const w = grid.width / pages,
           h = grid.height / rows;
-        const { data } = await worker.recognize(grid, {
-          rectangle: {
-            left: Math.floor((page + 0.28) * w),
-            top: Math.floor(row * h),
-            width: Math.floor(0.72 * w),
-            height: Math.floor(h),
-          },
-        });
-        result.push(readVocabularyLines(data.text.split(/\n/)));
+        const readCard = async fraction => {
+          const { data } = await worker.recognize(grid, {
+            rectangle: {
+              left: Math.floor((page + 0.28) * w),
+              top: Math.floor(row * h),
+              width: Math.floor(0.72 * w),
+              height: Math.floor(h * fraction),
+            },
+          });
+          return readVocabularyLines(data.text.split(/\n/));
+        };
+        const heading = await readCard(0.52);
+        if (!heading.word || !heading.meaning) {
+          const fullCard = await readCard(1);
+          heading.word ||= fullCard.word;
+          heading.meaning ||= fullCard.meaning;
+        }
+        result.push(heading);
       }
     return result;
   } finally {
@@ -246,7 +253,7 @@ function mountPhotoImport(host, schedule, receive) {
       image.src = url;
       await image.decode();
       if (revision !== selection) return;
-      const scale = Math.min(1, 2400 / Math.max(image.width, image.height));
+      const scale = Math.min(1, 4200 / Math.max(image.width, image.height));
       source = photoCanvas(
         Math.max(1, Math.round(image.width * scale)),
         Math.max(1, Math.round(image.height * scale)),
@@ -337,6 +344,12 @@ function mountPhotoImport(host, schedule, receive) {
         schedule,
         (s) => (status.textContent = s),
       );
+      const hasText = schedule ? result.some(row => row.some(Boolean))
+        : result.some(item => item.word || item.meaning);
+      if (!hasText) {
+        status.textContent = '읽은 글자가 없어요. 표나 단어장을 화면에 가득 담고 모서리를 다시 맞춰 주세요.';
+        return;
+      }
       receive(result);
       status.textContent = '읽은 내용을 확인하고 틀리거나 빠진 칸을 고친 뒤 저장해 주세요.';
     } catch {

@@ -37,7 +37,7 @@ public final class MainActivity extends Activity {
     private static final int IMPORT = 1;
     private static final int EXPORT = 2;
     private static final int PHOTO = 3;
-    private static final int MAX_PHOTO_EDGE = 2400;
+    private static final int MAX_PHOTO_EDGE = 4200;
     private WebView web;
     private WebMessagePort photoRequester;
     private Uri nativeCapture;
@@ -303,7 +303,7 @@ public final class MainActivity extends Activity {
                 if (bitmap == null) throw new IOException("Invalid photo");
                 ByteArrayOutputStream output = new ByteArrayOutputStream();
                 try {
-                    if (!bitmap.compress(Bitmap.CompressFormat.JPEG, 90, output)) throw new IOException("Invalid photo");
+                    if (!bitmap.compress(Bitmap.CompressFormat.JPEG, 97, output)) throw new IOException("Invalid photo");
                 } finally {
                     bitmap.recycle();
                 }
