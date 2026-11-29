@@ -55,33 +55,28 @@ function straightenPhoto(source, corners) {
   return output;
 }
 
-function readVocabularyLines(lines) {
-  const english = [],
-    korean = [];
-  for (const line of lines) {
-    const en = (line.match(/[A-Za-z][A-Za-z ’'.,!?-]*/g) || [])
-      .map((s) => s.trim())
-      .filter(Boolean)
-      .join(' ');
-    const ko = (line.match(/[가-힣][가-힣 .,!?]*/g) || [])
-      .map((s) => s.trim())
-      .filter(Boolean)
-      .join(' ');
-    if (en) english.push(en);
-    if (ko) korean.push(ko);
+// Little Spark cards place the headword and definition above the example.
+const vocabularyFields = [
+  { key: 'word', language: 'eng', left: 0.345, right: 0.76 },
+  { key: 'meaning', language: 'kor', left: 0.795, right: 0.98 },
+];
+const vocabularyHeading = { top: 0.10, bottom: 0.43 };
+
+function vocabularyText(key, { text, confidence }) {
+  const value = text.trim().normalize('NFC');
+  if (confidence < 50) return '';
+  if (key === 'word') {
+    if (value.length === 1 && confidence < 85) return '';
+    return /^(?:[ai]|[a-z]{2,})(?:[-'][a-z]+)*$/i.test(value) ? value : '';
   }
-  const index = english.findIndex((s) => /^[a-z]+(?:[-'][a-z]+)*$/i.test(s) && (s.length > 1 || /^[ai]$/i.test(s)));
-  return {
-    word: english[index] || '',
-    meaning: korean[0] || '',
-  };
+  return /^[가-힣][가-힣 ,·/()]*$/.test(value) ? value : '';
 }
 
 async function recognizePhoto(grid, rows, pages, schedule, progress) {
   const { default: ocr } = await import(
     'https://cdn.jsdelivr.net/npm/tesseract.js@6.0.1/dist/tesseract.esm.min.js'
   );
-  const worker = await ocr.createWorker(schedule ? 'eng' : 'eng+kor', 1, {
+  const worker = await ocr.createWorker('eng', 1, {
     workerPath: 'https://cdn.jsdelivr.net/npm/tesseract.js@6.0.1/dist/worker.min.js',
     corePath: 'https://cdn.jsdelivr.net/npm/tesseract.js-core@6.0.0',
   });
@@ -117,31 +112,27 @@ async function recognizePhoto(grid, rows, pages, schedule, progress) {
       }
       return result;
     }
-    const result = [];
-    for (let page = 0; page < pages; page++)
-      for (let row = 0; row < rows; row++) {
-        progress(result.length + 1 + ' / ' + rows * pages + '번 단어 읽는 중…');
-        const w = grid.width / pages,
-          h = grid.height / rows;
-        const readCard = async fraction => {
-          const { data } = await worker.recognize(grid, {
-            rectangle: {
-              left: Math.floor((page + 0.28) * w),
-              top: Math.floor(row * h),
-              width: Math.floor(0.72 * w),
-              height: Math.floor(h * fraction),
-            },
-          });
-          return readVocabularyLines(data.text.split(/\n/));
-        };
-        const heading = await readCard(0.52);
-        if (!heading.word || !heading.meaning) {
-          const fullCard = await readCard(1);
-          heading.word ||= fullCard.word;
-          heading.meaning ||= fullCard.meaning;
-        }
-        result.push(heading);
+    const result = Array.from({ length: rows * pages }, () => ({ word: '', meaning: '' }));
+    const width = grid.width / pages;
+    const height = grid.height / rows;
+    for (const { key, language, left, right } of vocabularyFields) {
+      if (language !== 'eng') await worker.reinitialize(language, 1);
+      await worker.setParameters({ tessedit_pageseg_mode: '7' });
+      for (const [index, item] of result.entries()) {
+        progress((index + 1) + ' / ' + result.length + (key === 'word' ? ' 영어 읽는 중…' : ' 뜻 읽는 중…'));
+        const page = Math.floor(index / rows);
+        const row = index % rows;
+        const { data } = await worker.recognize(grid, {
+          rectangle: {
+            left: Math.floor((page + left) * width),
+            top: Math.floor((row + vocabularyHeading.top) * height),
+            width: Math.floor((right - left) * width),
+            height: Math.floor((vocabularyHeading.bottom - vocabularyHeading.top) * height),
+          },
+        });
+        item[key] = vocabularyText(key, data);
       }
+    }
     return result;
   } finally {
     await worker.terminate();
@@ -164,7 +155,7 @@ function mountPhotoImport(host, schedule, receive) {
     'p',
     schedule
       ? '표 제목을 빼고 첫 날짜 행부터 마지막 행까지 표 전체의 네 모서리를 맞춰 주세요.'
-      : '제목을 빼고 단어 카드 전체에 네 모서리를 맞춰 주세요. 한쪽만 찍었다면 1쪽을 선택하세요.',
+      : '제목을 빼고 단어 카드 전체에 네 모서리를 맞춰 주세요. 분홍색 상자가 영어 단어와 뜻을 각각 감싸도록 맞춰 주세요. 한쪽만 찍었다면 1쪽을 선택하세요.',
     panel,
   );
   const number = (name, value, max) => {
@@ -213,6 +204,18 @@ function mountPhotoImport(host, schedule, receive) {
       ? academyColumns.flatMap((c) => c.slice(1))
       : [0, ...(+pages.value === 2 ? [0.5] : []), 1];
     for (const x of guides) line(photoPoint(corners, x, 0), photoPoint(corners, x, 1));
+    if (!schedule) {
+      ctx.strokeStyle = '#b22770';
+      for (let page = 0; page < +pages.value; page++)
+        for (let row = 0; row < count; row++)
+          for (const {left, right} of vocabularyFields) {
+            const x1 = (page + left) / +pages.value, x2 = (page + right) / +pages.value;
+            const y1 = (row + vocabularyHeading.top) / count, y2 = (row + vocabularyHeading.bottom) / count;
+            const a = photoPoint(corners, x1, y1), b = photoPoint(corners, x2, y1);
+            const c = photoPoint(corners, x2, y2), d = photoPoint(corners, x1, y2);
+            line(a, b); line(b, c); line(c, d); line(d, a);
+          }
+    }
     ctx.fillStyle = '#d32865';
     for (const [x, y] of corners) {
       ctx.beginPath();
