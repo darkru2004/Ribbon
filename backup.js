@@ -39,9 +39,9 @@ function validateRibbonBackup(backup) {
   const validFavorite = task => object(task) && text(task.id) && text(task.title) && reward(task.reward);
   if (data.economy !== null) {
     const { tasks, ledger, favorites } = data.economy;
-    const validTransaction = ([id, entry]) => /^(task:|purchase:|english:|english-first:|gift:|starter:|legacy-item:).+/.test(id)
+    const validTransaction = ([id, entry]) => (id === "adjustment:starter-wardrobe-v2" || /^(task:|purchase:|english:|english-first:|gift:|starter:|legacy-item:).+/.test(id))
       && object(entry) && timestamp(entry.at) && Number.isSafeInteger(entry.amount)
-      && (id.startsWith("purchase:") ? entry.amount < 0 : entry.amount >= 0)
+      && (id === "adjustment:starter-wardrobe-v2" || (id.startsWith("purchase:") ? entry.amount < 0 : entry.amount >= 0))
       && (entry.day === undefined || day(entry.day));
     if (!unique(tasks, validTask) || (favorites !== undefined && !unique(favorites, validFavorite))
         || !object(ledger) || !Object.entries(ledger).every(validTransaction)) throw new Error("Invalid economy");

@@ -108,12 +108,18 @@
       <p id="status" role="status">캐릭터를 톡 누르면 표정이 바뀌어.</p>
     </section>
     <section class="wardrobe economy-pane" data-pane="tasks" aria-labelledby="tasks-title" hidden>
-      <div class="wardrobe-head"><div><h2 id="tasks-title">주간 계획표</h2><p class="local-date" id="task-date"></p><p class="local-date" id="task-summary"></p></div></div>
-      <div class="week-controls">
-        <button type="button" id="child-week-prev" aria-label="이전 주">‹</button>
-        <button type="button" id="child-week-today">이번 주</button>
-        <button type="button" id="child-week-next" aria-label="다음 주">›</button>
-      </div>
+      <header class="child-week-header">
+        <div><h2 id="tasks-title">주간 계획표</h2><p id="task-date" aria-live="polite"></p></div>
+        <div class="child-week-nav" role="group" aria-label="주간 계획표 이동">
+          <button type="button" id="child-week-prev" aria-label="이전 주">‹</button>
+          <button type="button" id="child-week-today">이번 주</button>
+          <button type="button" id="child-week-next" aria-label="다음 주">›</button>
+        </div>
+        <div class="child-week-progress">
+          <span id="task-summary"></span>
+          <progress id="child-week-progress" aria-label="주간 일정 완료율"></progress>
+        </div>
+      </header>
       <div class="task-list" id="tasks-list"></div>
       <p class="economy-message" id="tasks-message" role="status"></p>
     </section>

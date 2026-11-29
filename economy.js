@@ -17,6 +17,7 @@ function createRibbonEconomy(items, byId, artUrl, inventoryChanged, celebrate, v
   let editingId = null;
   let pauseEnglish;
   const dateLabel = new Intl.DateTimeFormat("ko-KR", { month: "long", day: "numeric", weekday: "long" });
+  const shortDate = new Intl.DateTimeFormat("ko-KR", { month: "numeric", day: "numeric" });
   const dayLabels = ["월", "화", "수", "목", "금", "토", "일"];
 
   function read(raw = localStorage.getItem(key), onMigration = () => {}) {
@@ -26,20 +27,22 @@ function createRibbonEconomy(items, byId, artUrl, inventoryChanged, celebrate, v
     }
     if (value.favorites === undefined) value.favorites = [];
     if (!Array.isArray(value.favorites)) throw new Error("Invalid favorites data");
-    if (value.ledger["starter:wardrobe"]?.amount === 0 && !value.ledger["legacy-item:basics"]) {
-      addTransaction(value, "legacy-item:basics", 0);
+    const starter = "starter:wardrobe";
+    const adjustment = "adjustment:starter-wardrobe-v2";
+    const legacyItems = Object.keys(value.ledger).filter(id => id.startsWith("legacy-item:"));
+    const previousAccount = raw !== null ||
+      [ribbonStorageKeys.look, ribbonStorageKeys.looks, ribbonStorageKeys.english, ribbonStorageKeys.legacyEnglish]
+        .some(storageKey => localStorage.getItem(storageKey) !== null);
+    const oldWardrobe = value.ledger[starter]?.amount === 0 || legacyItems.length > 0 ||
+      (!value.ledger[starter] && previousAccount);
+    if (!value.ledger[starter]) {
+      addTransaction(value, starter, oldWardrobe ? 0 : 50);
       onMigration();
     }
-    if (!value.ledger["starter:wardrobe"]) {
-      const existing = raw !== null || [ribbonStorageKeys.look, ribbonStorageKeys.looks, ribbonStorageKeys.english, ribbonStorageKeys.legacyEnglish]
-        .some(storageKey => localStorage.getItem(storageKey) !== null);
-      addTransaction(value, "starter:wardrobe", existing ? 0 : 50);
+    if (oldWardrobe && !value.ledger[adjustment]) {
+      for (const id of legacyItems) delete value.ledger[id];
+      addTransaction(value, adjustment, 50 - balance(value));
       onMigration();
-      if (existing) {
-        for (const item of saleItems.filter(item => item.legacyFree)) {
-          addTransaction(value, "legacy-item:" + item.id, 0);
-        }
-      }
     }
     return value;
   }
@@ -49,7 +52,7 @@ function createRibbonEconomy(items, byId, artUrl, inventoryChanged, celebrate, v
   }
 
   function owns(item, value = snapshot) {
-    return item.price === 0 || Boolean(value.ledger["purchase:" + item.id] || value.ledger["legacy-item:" + item.id]);
+    return item.price === 0 || Boolean(value.ledger["purchase:" + item.id]);
   }
 
   function mutate(update) {
@@ -173,8 +176,12 @@ function createRibbonEconomy(items, byId, artUrl, inventoryChanged, celebrate, v
     const tasks = snapshot.tasks.filter(task => !task.deletedAt &&
       task.day >= dateKey(monday) && task.day <= dateKey(sunday));
     const list = byId("tasks-list");
-    byId("task-date").textContent = dateLabel.format(monday) + " ~ " + dateLabel.format(sunday);
-    byId("task-summary").textContent = tasks.filter(task => task.done).length + " / " + tasks.length + " 완료";
+    byId("task-date").textContent = shortDate.format(monday) + " – " + shortDate.format(sunday);
+    const done = tasks.filter(task => task.done).length;
+    byId("task-summary").textContent = done + " / " + tasks.length + " 완료";
+    const progress = byId("child-week-progress");
+    progress.max = tasks.length || 1;
+    progress.value = done;
     list.textContent = "";
     for (let offset = 0; offset < 7; offset++) {
       const date = addDays(monday, offset);
@@ -182,11 +189,17 @@ function createRibbonEconomy(items, byId, artUrl, inventoryChanged, celebrate, v
       const isToday = dateId === day;
       const section = element("section", "", "child-day");
       if (isToday) section.setAttribute("aria-current", "date");
-      section.append(element("h3", dateLabel.format(date) + (isToday ? " · 오늘" : "")));
+      const heading = element("header", "", "child-day-heading");
+      const dayTitle = element("h3", dayLabels[offset] + "요일");
+      heading.append(dayTitle, element("time", shortDate.format(date), "child-day-date"));
+      heading.lastElementChild.dateTime = dateId;
+      if (isToday) heading.append(element("span", "오늘", "child-today"));
+      section.append(heading);
       const dailyTasks = tasks.filter(task => task.day === dateId);
       if (!dailyTasks.length) section.append(element("p", "등록된 일정 없음", "economy-empty"));
       for (const task of dailyTasks) {
         const row = element("div", "", "task-row");
+        row.classList.toggle("child-task-done", task.done);
         row.append(taskInfo(task));
         if (isToday) {
           const button = scheduleButton(task.done ? "완료 취소" : "완료", null);
@@ -196,7 +209,7 @@ function createRibbonEconomy(items, byId, artUrl, inventoryChanged, celebrate, v
           bindToggle(button, task.id);
           row.append(button);
         } else if (task.done) {
-          row.append(element("small", "완료"));
+          row.append(element("small", "✓ 완료", "child-task-status"));
         }
         section.append(row);
       }
