@@ -20,7 +20,7 @@ jobs:
       - name: Build standalone HTML
         run: |
           python3 build.py _site/index.html
-          cp android/Ribbon-Atelier-1.1.apk _site/
+          cp android/Ribbon-Atelier-*.apk _site/
       - uses: actions/upload-pages-artifact@v3
         with:
           path: _site

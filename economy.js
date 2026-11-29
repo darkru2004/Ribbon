@@ -8,6 +8,7 @@ function createRibbonEconomy(items, byId, artUrl, inventoryChanged, celebrate, v
   let snapshot = empty();
   let view = "wardrobe";
   let selectedDay = today();
+  let childWeekOffset = 0;
   let editingId = null;
   let pauseEnglish;
   const dateLabel = new Intl.DateTimeFormat("ko-KR", { month: "long", day: "numeric", weekday: "long" });
@@ -158,23 +159,39 @@ function createRibbonEconomy(items, byId, artUrl, inventoryChanged, celebrate, v
 
   function renderTasks() {
     const day = today();
-    const tasks = snapshot.tasks.filter(task => task.day === day && !task.deletedAt);
+    const monday = addDays(weekStart(dateFromKey(day)), childWeekOffset * 7);
+    const sunday = addDays(monday, 6);
+    const tasks = snapshot.tasks.filter(task => !task.deletedAt &&
+      task.day >= dateKey(monday) && task.day <= dateKey(sunday));
     const list = byId("tasks-list");
-    byId("task-date").textContent = dateLabel.format(dateFromKey(day));
-    byId("task-summary").textContent = tasks.length ? tasks.filter(task => task.done).length + " / " + tasks.length + " 완료" : "";
+    byId("task-date").textContent = dateLabel.format(monday) + " ~ " + dateLabel.format(sunday);
+    byId("task-summary").textContent = tasks.filter(task => task.done).length + " / " + tasks.length + " 완료";
     list.textContent = "";
-    if (!tasks.length) {
-      list.append(element("p", "오늘 등록한 할 일이 없어.", "economy-empty"));
-    }
-    for (const task of tasks) {
-      const row = element("div", "", "task-row");
-      const button = scheduleButton(task.done ? "완료 취소" : "완료", null);
-      button.setAttribute("aria-pressed", String(task.done));
-      button.setAttribute("aria-label", task.title + (task.done ? " 완료 취소" : " 완료"));
-      button.dataset.task = task.id;
-      bindToggle(button, task.id);
-      row.append(taskInfo(task), button);
-      list.append(row);
+    for (let offset = 0; offset < 7; offset++) {
+      const date = addDays(monday, offset);
+      const dateId = dateKey(date);
+      const isToday = dateId === day;
+      const section = element("section", "", "child-day");
+      if (isToday) section.setAttribute("aria-current", "date");
+      section.append(element("h3", dateLabel.format(date) + (isToday ? " · 오늘" : "")));
+      const dailyTasks = tasks.filter(task => task.day === dateId);
+      if (!dailyTasks.length) section.append(element("p", "등록된 일정 없음", "economy-empty"));
+      for (const task of dailyTasks) {
+        const row = element("div", "", "task-row");
+        row.append(taskInfo(task));
+        if (isToday) {
+          const button = scheduleButton(task.done ? "완료 취소" : "완료", null);
+          button.setAttribute("aria-pressed", String(task.done));
+          button.setAttribute("aria-label", task.title + (task.done ? " 완료 취소" : " 완료"));
+          button.dataset.task = task.id;
+          bindToggle(button, task.id);
+          row.append(button);
+        } else if (task.done) {
+          row.append(element("small", "완료"));
+        }
+        section.append(row);
+      }
+      list.append(section);
     }
   }
 
@@ -657,6 +674,12 @@ function createRibbonEconomy(items, byId, artUrl, inventoryChanged, celebrate, v
   }
 
   function start() {
+    for (const [id, step] of [["prev", -1], ["today", 0], ["next", 1]]) {
+      byId("child-week-" + id).onclick = () => {
+        childWeekOffset = step ? childWeekOffset + step : 0;
+        renderTasks();
+      };
+    }
     configureAcademy();
     void ensureKumon();
     for (const button of document.querySelectorAll("[data-view-button]")) {

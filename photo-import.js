@@ -242,7 +242,7 @@ function mountPhotoImport(host, schedule, receive) {
   for (const camera of [true, false]) {
     const input = add('input', '', tools);
     input.type = 'file';
-    input.accept = 'image/*';
+    input.accept = camera ? 'image/jpeg' : 'image/*';
     input.hidden = true;
     if (camera) input.setAttribute('capture', 'environment');
     const button = add('button', camera ? '사진 찍기' : '사진 선택', tools);
@@ -252,7 +252,6 @@ function mountPhotoImport(host, schedule, receive) {
     };
     input.onchange = async () => {
       const file = input.files[0];
-      input.value = '';
       if (!file) return;
       const revision = ++selection,
         url = URL.createObjectURL(file);
@@ -289,6 +288,7 @@ function mountPhotoImport(host, schedule, receive) {
         status.textContent = '사진을 열 수 없어요. JPG 또는 PNG 사진을 선택해 주세요.';
       } finally {
         URL.revokeObjectURL(url);
+        if (revision === selection) input.value = '';
       }
     };
   }

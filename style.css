@@ -284,3 +284,8 @@ body.motion-off .pet-ears,body.motion-off .room-pet.greet .pet-sprite{animation:
 #academy-rows fieldset { display:grid; gap:.5rem; grid-template-columns:repeat(auto-fit,minmax(9rem,1fr)); margin:.5rem 0; }
 #academy-rows label { display:grid; gap:.25rem; }
 #academy-rows input { width:100%; min-width:0; }
+
+.child-day { padding: .65rem .8rem; border: 1px solid #e7d9ed; border-radius: 14px; }
+.child-day[aria-current=date] { border-color: #a878bc; background: #faf2fd; }
+.child-day h3, .child-day .economy-empty { margin: .3rem 0; }
+.child-day .task-row { margin-top: .35rem; }

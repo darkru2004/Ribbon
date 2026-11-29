@@ -42,7 +42,7 @@ public final class MainActivity extends Activity {
         web.getSettings().setJavaScriptEnabled(true);
         web.getSettings().setDomStorageEnabled(true);
         web.getSettings().setAllowFileAccess(false);
-        web.getSettings().setAllowContentAccess(false);
+        web.getSettings().setAllowContentAccess(true);
         web.setWebViewClient(new WebViewClient() {
             @Override public boolean shouldOverrideUrlLoading(WebView view, WebResourceRequest request) {
                 return !request.isForMainFrame() || !isRibbon(request.getUrl());
@@ -76,12 +76,16 @@ public final class MainActivity extends Activity {
                     FileChooserParams options) {
                 if (!loaded || filePicker != null || pendingExport != null) return false;
                 boolean image = false;
-                for (String type : options.getAcceptTypes()) if (type.startsWith("image/")) image = true;
-                Intent intent = new Intent(Intent.ACTION_OPEN_DOCUMENT)
+                boolean camera = options.isCaptureEnabled();
+                for (String type : options.getAcceptTypes()) {
+                    image |= type.startsWith("image/");
+                    camera |= "image/jpeg".equals(type);
+                }
+                Intent intent = new Intent(image ? Intent.ACTION_GET_CONTENT : Intent.ACTION_OPEN_DOCUMENT)
                     .addCategory(Intent.CATEGORY_OPENABLE).setType(image ? "image/*" : "application/json");
                 filePicker = callback;
                 try {
-                    if (image && options.isCaptureEnabled()) {
+                    if (image && camera) {
                         captureUri = PhotoProvider.create(MainActivity.this);
                         intent = new Intent(android.provider.MediaStore.ACTION_IMAGE_CAPTURE)
                             .putExtra(android.provider.MediaStore.EXTRA_OUTPUT,captureUri)
@@ -93,6 +97,7 @@ public final class MainActivity extends Activity {
                     captureUri = null;
                     filePicker = null;
                     callback.onReceiveValue(null);
+                    if (image) Toast.makeText(MainActivity.this, camera ? "카메라를 열 수 없어요." : "사진 선택 화면을 열 수 없어요.", Toast.LENGTH_LONG).show();
                 }
                 return true;
             }

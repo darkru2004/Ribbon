@@ -33,7 +33,7 @@
   <nav class="game-nav" aria-label="게임 화면">
     <div class="game-tabs" role="group" aria-label="화면 선택">
       <button type="button" data-view-button="wardrobe" aria-pressed="true">옷장</button>
-      <button type="button" data-view-button="tasks" aria-pressed="false">오늘 할 일</button>
+      <button type="button" data-view-button="tasks" aria-pressed="false">주간 계획표</button>
       <button type="button" data-view-button="english" aria-pressed="false">영어</button>
       <button type="button" data-view-button="shop" aria-pressed="false">상점</button>
       <button type="button" data-view-button="parent" aria-pressed="false">부모 관리</button>
@@ -107,7 +107,12 @@
       <p id="status" role="status">캐릭터를 톡 누르면 표정이 바뀌어.</p>
     </section>
     <section class="wardrobe economy-pane" data-pane="tasks" aria-labelledby="tasks-title" hidden>
-      <div class="wardrobe-head"><div><h2 id="tasks-title">오늘 할 일</h2><p class="local-date" id="task-date"></p><p class="local-date" id="task-summary"></p></div></div>
+      <div class="wardrobe-head"><div><h2 id="tasks-title">주간 계획표</h2><p class="local-date" id="task-date"></p><p class="local-date" id="task-summary"></p></div></div>
+      <div class="week-controls">
+        <button type="button" id="child-week-prev" aria-label="이전 주">‹</button>
+        <button type="button" id="child-week-today">이번 주</button>
+        <button type="button" id="child-week-next" aria-label="다음 주">›</button>
+      </div>
       <div class="task-list" id="tasks-list"></div>
       <p class="economy-message" id="tasks-message" role="status"></p>
     </section>
