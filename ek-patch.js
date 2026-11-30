@@ -173,12 +173,12 @@ function install(){
 // ───────── 4. 화면: QR 표시 · QR 스캔 · 공유 · 붙여넣기 ─────────
 function mk(tag,css,text){const e=document.createElement(tag);if(css)e.style.cssText=css;if(text!=null)e.textContent=text;return e;}
 // 이 iframe은 격리되어 카메라·클립보드·공유 권한을 직접 못 받는다. 앱(부모)에 부탁하고 결과만 받는다.
-function ask(op,payload){
+function ask(op,payload,ms){
   return new Promise((resolve,reject)=>{
     if(!G.parent||G.parent===G){reject(Error('이 화면에서는 쓸 수 없는 기능이에요.'));return;}
     const id=Math.random().toString(36).slice(2,12);
     const h=e=>{const d=e.data;if(!d||d.ekBridgeReply!==id)return;G.removeEventListener('message',h);clearTimeout(to);d.error?reject(Error(d.error)):resolve(d.value);};
-    const to=setTimeout(()=>{G.removeEventListener('message',h);reject(Error('응답이 없어요.'));},180000);
+    const to=setTimeout(()=>{G.removeEventListener('message',h);reject(Error('응답이 없어요.'));},ms||180000);
     G.addEventListener('message',h);G.parent.postMessage({ekBridge:op,id,payload},'*');
   });
 }
@@ -198,11 +198,49 @@ function enhance(panel,out,inp){
   const scan=b('QR 스캔',async()=>{try{const raw=await ask('scan');inp.value=raw;say('QR을 읽었어요.');apply&&!apply.disabled&&apply.click();}catch(e){say(String(e.message||e));}});
   const share=b('공유',async()=>{try{if(!out.value.startsWith(PREFIX))throw 0;const r=await ask('share',out.value);if(r==='copied')say('복사했어요.');}catch{say('공유할 수 없어요. 코드 복사를 눌러 주세요.');}});
   row.append(scan,paste,share);inp.after(row);
+  // 방 번호로 연결(인터넷 필요): 방장은 번호를 만들어 알려 주고, 참가자는 번호만 입력한다. 연결 정보는 앱이 중계를 거쳐 대신 주고받는다.
+  const kindOf=v=>{try{if(!v.startsWith(PREFIX))return -1;return JSON.parse(new TextDecoder().decode(unb64u(v.slice(PREFIX.length))))[0];}catch{return -1;}};
+  const rb=mk('div','margin:12px 0;padding:10px;border:1px dashed currentColor;border-radius:12px');
+  rb.append(mk('div','font-weight:700;margin-bottom:6px','방 번호로 연결 (인터넷 필요)'));
+  const big=mk('div','display:none;font:800 34px/1.2 system-ui;letter-spacing:.12em;text-align:center;margin:8px 0');
+  const hostBtn=b('방 번호 만들기',async()=>{
+    hostBtn.disabled=true;
+    try{
+      say('방 번호를 만드는 중이에요…');
+      const room=await ask('relayPut',out.value);
+      big.textContent=room.slice(0,3)+' '+room.slice(3);big.style.display='block';
+      say('상대에게 이 번호를 알려 주세요. 상대가 들어오면 자동으로 연결돼요.');
+      const ans=await ask('relayWait',room,620000);
+      inp.value=ans;say('상대가 들어왔어요. 연결 중…');apply&&!apply.disabled&&apply.click();
+    }catch(e){say(String(e.message||e));hostBtn.disabled=false;}
+  });
+  const joinIn=mk('input','width:9em;min-height:44px;padding:0 10px;margin:6px 6px 6px 0;border-radius:10px;border:1px solid currentColor;font:700 20px system-ui;text-align:center;letter-spacing:.1em;background:transparent;color:inherit');
+  joinIn.inputMode='numeric';joinIn.maxLength=7;joinIn.placeholder='방 번호';joinIn.setAttribute('aria-label','방 번호 6자리');
+  const joinBtn=b('번호로 참가',async()=>{
+    const room=joinIn.value.replace(/\D/g,'');
+    if(room.length!==6){say('방 번호는 숫자 6자리예요.');return;}
+    joinBtn.disabled=true;
+    try{
+      say('방을 찾는 중이에요…');
+      const offer=await ask('relayGet',room,40000);
+      inp.value=offer;apply&&!apply.disabled&&apply.click();
+      say('방을 찾았어요. 연결 준비 중…');
+      let ans='';for(let i=0;i<100&&!ans;i++){await new Promise(r=>setTimeout(r,200));if(kindOf(out.value)===1)ans=out.value;}
+      if(!ans)throw Error('응답을 만들지 못했어요. 다시 시도해 주세요.');
+      await ask('relayAnswer',{room,code:ans});
+      say('방장 폰에 알렸어요. 곧 연결돼요…');
+    }catch(e){say(String(e.message||e));}
+    joinBtn.disabled=false;
+  });
+  const hostRow=mk('div','display:none');hostRow.append(hostBtn,big);
+  const joinRow=mk('div','display:block');joinRow.append(joinIn,joinBtn);
+  rb.append(hostRow,joinRow);row.after(rb);
   // 보낼 코드가 생기면 QR로 그린다
   let last='';
   const iv=setInterval(()=>{
     if(!panel.isConnected){clearInterval(iv);return;}
     if(out.value===last)return;last=out.value;
+    const k=kindOf(last);hostRow.style.display=k===0?'block':'none';joinRow.style.display=k===0?'none':'block';
     if(!last.startsWith(PREFIX)){box.style.display='none';return;}
     try{drawQr(cv,last,Math.min(320,Math.max(200,(G.innerWidth||360)-72)));box.style.display='block';}catch(e){box.style.display='none';say(String(e.message||e));}
   },250);

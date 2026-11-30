@@ -1,6 +1,80 @@
 (function(){
 const PREFIX="EK1:";
 
+const DEFAULT_BASE = 'https://ntfy.sh';
+const enc = new TextEncoder(), dec = new TextDecoder();
+const hex = u => Array.from(u, b => b.toString(16).padStart(2, '0')).join('');
+const b64 = u => { let s = ''; for (const b of u) s += String.fromCharCode(b); return btoa(s).replace(/\+/g, '-').replace(/\//g, '_').replace(/=+$/, ''); };
+const unb64 = t => { const s = atob(t.replace(/-/g, '+').replace(/_/g, '/')); const a = new Uint8Array(s.length); for (let i = 0; i < s.length; i++) a[i] = s.charCodeAt(i); return a; };
+
+function createRelay(win) {
+  const subtle = win.crypto && win.crypto.subtle;
+  const keys = new Map();
+  const base = () => String(win.__EK_RELAY || DEFAULT_BASE).replace(/\/+$/, '');
+  const need = () => { if (!subtle) throw Error('보안 연결(HTTPS)에서만 방 번호를 쓸 수 있어요.'); };
+  const okRoom = r => typeof r === 'string' && /^\d{6}$/.test(r);
+  async function topic(room) { need(); return 'ba-ek1-' + hex(new Uint8Array(await subtle.digest('SHA-256', enc.encode('topic:' + room)))).slice(0, 32); }
+  async function key(room) {
+    need(); if (keys.has(room)) return keys.get(room);
+    const raw = await subtle.importKey('raw', enc.encode('ek:' + room), 'PBKDF2', false, ['deriveKey']);
+    const k = await subtle.deriveKey({ name: 'PBKDF2', salt: enc.encode('boardarchive-ek-relay-v1'), iterations: 100000, hash: 'SHA-256' }, raw, { name: 'AES-GCM', length: 256 }, false, ['encrypt', 'decrypt']);
+    keys.set(room, k); return k;
+  }
+  async function seal(room, type, text) {
+    const iv = win.crypto.getRandomValues(new Uint8Array(12));
+    const ct = new Uint8Array(await subtle.encrypt({ name: 'AES-GCM', iv, additionalData: enc.encode(type) }, await key(room), enc.encode(text)));
+    const all = new Uint8Array(12 + ct.length); all.set(iv); all.set(ct, 12);
+    return type + '.' + b64(all);
+  }
+  async function open(room, msg) {
+    try {
+      const m = /^([oa])\.([A-Za-z0-9_-]+)$/.exec(String(msg).trim()); if (!m || m[2].length > 8000) return null;
+      const all = unb64(m[2]); if (all.length < 29) return null;
+      const pt = await subtle.decrypt({ name: 'AES-GCM', iv: all.slice(0, 12), additionalData: enc.encode(m[1]) }, await key(room), all.slice(12));
+      return { type: m[1], text: dec.decode(pt) };
+    } catch { return null; }
+  }
+  const newRoom = () => { const a = win.crypto.getRandomValues(new Uint32Array(1))[0]; return String(100000 + (a % 900000)); };
+  async function post(room, type, text) {
+    const r = await win.fetch(base() + '/' + await topic(room), { method: 'POST', body: await seal(room, type, text) });
+    if (!r.ok) throw Error('중계 서버에 올리지 못했어요. 인터넷 연결을 확인하세요.');
+  }
+  // 해당 방에서 type 메시지가 올 때까지 기다린다(이미 올라와 있으면 바로).
+  function wait(room, type, ms, signal) {
+    return new Promise((resolve, reject) => {
+      const ctl = new win.AbortController(); let done = false;
+      const end = (fn, v) => { if (done) return; done = true; clearTimeout(to); ctl.abort(); signal && signal.removeEventListener('abort', onAbort); fn(v); };
+      const onAbort = () => end(reject, Error('취소했어요.'));
+      const to = setTimeout(() => end(reject, Error(type === 'o' ? '그 번호의 방을 찾지 못했어요. 번호와 인터넷 연결을 확인하세요.' : '시간이 지나서 방이 닫혔어요. 다시 만들어 주세요.')), ms);
+      if (signal) { if (signal.aborted) return onAbort(); signal.addEventListener('abort', onAbort); }
+      (async () => {
+        const t = await topic(room);
+        while (!done) {
+          try {
+            const res = await win.fetch(base() + '/' + t + '/json?since=all', { signal: ctl.signal });
+            if (!res.ok || !res.body) throw 0;
+            const rd = res.body.getReader(), td = new TextDecoder(); let buf = '';
+            for (;;) {
+              const { value, done: eof } = await rd.read(); if (eof) break;
+              buf += td.decode(value, { stream: true });
+              let i; while ((i = buf.indexOf('\n')) >= 0) {
+                const line = buf.slice(0, i); buf = buf.slice(i + 1);
+                let ev; try { ev = JSON.parse(line); } catch { continue; }
+                if (ev.event !== 'message' || typeof ev.message !== 'string') continue;
+                const o = await open(room, ev.message);
+                if (o && o.type === type) return end(resolve, o.text);
+              }
+            }
+          } catch { if (done) return; }
+          await new Promise(r => setTimeout(r, 2000));
+        }
+      })().catch(e => end(reject, e));
+    });
+  }
+  return { newRoom, okRoom, post, wait };
+}
+
+
 async function scanQr(doc) {
   const win = doc.defaultView, BD = win.BarcodeDetector;
   const fmts = BD && BD.getSupportedFormats ? await BD.getSupportedFormats().catch(() => []) : [];
@@ -29,7 +103,10 @@ async function scanQr(doc) {
 }
 
 function attachBridge(frame, doc) {
-  const win = doc.defaultView;
+  const win = doc.defaultView, relay = createRelay(win);
+  let ctl = null;
+  const stopWait = () => { if (ctl) { ctl.abort(); ctl = null; } };
+  const okCode = c => typeof c === 'string' && c.startsWith(PREFIX) && c.length <= 4000;
   const reply = (id, o) => { try { frame.contentWindow && frame.contentWindow.postMessage({ ekBridgeReply: id, ...o }, '*'); } catch {} };
   const on = async e => {
     if (!frame.contentWindow || e.source !== frame.contentWindow) return;      // 이 게임 iframe이 보낸 것만
@@ -41,11 +118,26 @@ function attachBridge(frame, doc) {
         const text = String(d.payload || ''); if (!text.startsWith(PREFIX) || text.length > 20000) throw Error('보낼 수 없는 내용이에요.');
         if (win.navigator.share) { try { await win.navigator.share({ title: '폭발 고양이 연결 코드', text }); reply(d.id, { value: 'shared' }); } catch (err) { if (err && err.name === 'AbortError') reply(d.id, { value: 'cancel' }); else throw err; } }
         else { await win.navigator.clipboard.writeText(text); reply(d.id, { value: 'copied' }); }
+      } else if (d.ekBridge === 'relayPut') {
+        if (!okCode(d.payload)) throw Error('보낼 수 없는 내용이에요.');
+        const room = relay.newRoom(); await relay.post(room, 'o', d.payload); reply(d.id, { value: room });
+      } else if (d.ekBridge === 'relayWait') {
+        if (!relay.okRoom(d.payload)) throw Error('방 번호가 올바르지 않아요.');
+        stopWait(); ctl = new win.AbortController(); const mine = ctl;
+        try { reply(d.id, { value: await relay.wait(d.payload, 'a', 600000, mine.signal) }); } finally { if (ctl === mine) ctl = null; }
+      } else if (d.ekBridge === 'relayGet') {
+        if (!relay.okRoom(d.payload)) throw Error('방 번호는 숫자 6자리예요.');
+        stopWait(); ctl = new win.AbortController(); const mine = ctl;
+        try { reply(d.id, { value: await relay.wait(d.payload, 'o', 25000, mine.signal) }); } finally { if (ctl === mine) ctl = null; }
+      } else if (d.ekBridge === 'relayAnswer') {
+        const p = d.payload || {}; if (!relay.okRoom(p.room) || !okCode(p.code)) throw Error('보낼 수 없는 내용이에요.');
+        await relay.post(p.room, 'a', p.code); reply(d.id, { value: 'ok' });
+      } else if (d.ekBridge === 'relayStop') { stopWait(); reply(d.id, { value: 'ok' });
       } else return;
     } catch (err) { reply(d.id, { error: String((err && err.message) || err) }); }
   };
   win.addEventListener('message', on);
-  return () => { win.removeEventListener('message', on); doc.getElementById('ekScan')?.remove(); };
+  return () => { stopWait(); win.removeEventListener('message', on); doc.getElementById('ekScan')?.remove(); };
 }
 
 // 연결 보강 패치(ek-patch.js): 빌드 때 이 자리에 글자로 들어간다. 비어 있으면 패치 없이 실행한다.
