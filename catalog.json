@@ -634,6 +634,15 @@
       "price": 0,
       "preview": "assets/preview-tiered-skirt-ivory.png",
       "silhouette": "tiered-skirt"
+    },
+    {
+      "id": "wide-pants-ivory",
+      "name": "아이보리 와이드 팬츠",
+      "category": "bottom",
+      "slot": "bottom",
+      "price": 0,
+      "preview": "assets/preview-wide-pants-ivory.png",
+      "silhouette": "wide-pants"
     }
   ],
   "audio": {
@@ -720,6 +729,16 @@
         {
           "id": "bottom",
           "path": "assets/tiered-skirt-ivory.png",
+          "z": 40
+        }
+      ]
+    },
+    "wide-pants": {
+      "slot": "bottom",
+      "layers": [
+        {
+          "id": "bottom",
+          "path": "assets/wide-pants-ivory.png",
           "z": 40
         }
       ]
