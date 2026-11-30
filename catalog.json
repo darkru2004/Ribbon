@@ -643,6 +643,15 @@
       "price": 0,
       "preview": "assets/preview-wide-pants-ivory.png",
       "silhouette": "wide-pants"
+    },
+    {
+      "id": "straight-pants-blue-gray",
+      "name": "블루그레이 스트레이트 팬츠",
+      "category": "bottom",
+      "slot": "bottom",
+      "price": 0,
+      "preview": "assets/preview-straight-pants-blue-gray.png",
+      "silhouette": "straight-pants"
     }
   ],
   "audio": {
@@ -739,6 +748,16 @@
         {
           "id": "bottom",
           "path": "assets/wide-pants-ivory.png",
+          "z": 40
+        }
+      ]
+    },
+    "straight-pants": {
+      "slot": "bottom",
+      "layers": [
+        {
+          "id": "bottom",
+          "path": "assets/straight-pants-blue-gray.png",
           "z": 40
         }
       ]
