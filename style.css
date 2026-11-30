@@ -357,3 +357,32 @@ body[data-view=tasks] .stage { display:none; }
     min-height:0;
   }
 }
+
+/* Boardarchive guest: scoped; no changes to wardrobe or economy layout. */
+body[data-view="board"] .layout{grid-template-columns:minmax(0,1fr)}
+body[data-view="board"] .stage{display:none}
+.ribbon-board-pane{width:min(100%,760px);justify-self:center;min-width:0}
+.rb-game-intro{display:flex;align-items:center;gap:16px;padding:16px;border-radius:18px;background:linear-gradient(120deg,#f3e5fa,#fff1e0);margin:8px 0 15px}
+.rb-game-icon{width:65px;min-width:65px;height:65px;border-radius:19px;display:grid;place-items:center;background:#fff9;font-size:36px}
+.rb-game-intro h3{font-size:18px;margin:0 0 5px}
+.rb-game-intro p,.rb-steps p{font-size:13px;line-height:1.55;margin:4px 0;color:var(--muted)}
+.rb-game-intro small,.rb-note,#rb-revision{font-size:12px;color:var(--muted);line-height:1.6}
+.rb-panel{padding:16px;border:1px solid var(--line);border-radius:17px;background:#fff;margin:12px 0;min-width:0}
+.rb-steps{display:flex;gap:11px;align-items:flex-start;margin-bottom:10px}
+.rb-steps>span{display:grid;place-items:center;flex:none;width:31px;height:31px;border-radius:50%;background:#eadcf5;color:#67428c;font-weight:800}
+.rb-steps strong{font-size:15px}
+.ribbon-board-pane textarea{display:block;width:100%;min-width:0;min-height:86px;border:1px solid var(--line);border-radius:12px;padding:10px;font:13px monospace;color:var(--ink);background:#fffafc;resize:vertical;overflow-wrap:anywhere}
+.rb-buttons{display:flex;gap:8px;flex-wrap:wrap;margin:10px 0}
+.rb-buttons button{flex:1;min-width:115px;padding:8px}
+.ribbon-board-pane button:disabled{opacity:.45;cursor:default}
+#rb-answer-panel{margin-top:20px;padding-top:16px;border-top:1px solid var(--line)}
+.rb-status{display:flex;align-items:center;gap:9px;flex-wrap:wrap;padding:8px 0}
+.rb-status strong{flex:1;font-size:14px}
+.rb-status button{padding:0 12px;min-height:40px}
+#rb-indicator{width:10px;height:10px;border-radius:50%;background:#b9a7c6}
+#rb-indicator[data-connected="true"]{background:#479f7c}
+.rb-message{min-height:18px;color:#765483;font-size:13px;overflow-wrap:anywhere;margin:5px 0}
+.rb-hand{display:flex;flex-wrap:wrap;gap:8px;margin:12px 0}
+.rb-card{display:grid;place-items:center;aspect-ratio:5/7;width:60px;background:#f7e9cd;border:2px solid #cfad77;border-radius:9px;color:#6c4c35;font-size:20px;font-weight:800}
+.rb-note{margin:12px 0 0}
+@media(max-width:630px){.game-tabs{min-width:0;flex-wrap:wrap}.game-tabs button{flex:1 0 auto}.game-nav{align-items:center}.rb-panel{padding:12px}.rb-game-intro{padding:12px;gap:10px}}

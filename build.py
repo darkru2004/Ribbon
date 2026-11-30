@@ -15,6 +15,8 @@ FILES = {
     "/* INLINE_ECONOMY */": "economy.js",
     "/* INLINE_AUDIO */": "audio.js",
     "/* INLINE_APP */": "app.js",
+    "/* INLINE_BOARD_GUEST */": "board-guest.js",
+    "/* INLINE_EK_PACKAGE */": "ek-package.js",
 }
 
 
