@@ -607,6 +607,15 @@
       "price": 0,
       "preview": "assets/preview-school-blouse-short.png",
       "silhouette": "school-blouse-short"
+    },
+    {
+      "id": "school-pleated-skirt-navy",
+      "name": "네이비 플리츠 교복 치마",
+      "category": "bottom",
+      "slot": "bottom",
+      "price": 0,
+      "preview": "assets/preview-school-pleated-skirt-navy.png",
+      "silhouette": "school-pleated-skirt"
     }
   ],
   "audio": {
@@ -666,6 +675,16 @@
       "masks": {
         "body": "assets/fitted-tee-body-mask.png"
       }
+    },
+    "school-pleated-skirt": {
+      "slot": "bottom",
+      "layers": [
+        {
+          "id": "bottom",
+          "path": "assets/school-pleated-skirt-navy.png",
+          "z": 40
+        }
+      ]
     }
   }
 }
