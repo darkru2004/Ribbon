@@ -625,6 +625,15 @@
       "price": 0,
       "preview": "assets/preview-a-line-skirt-beige.png",
       "silhouette": "a-line-skirt"
+    },
+    {
+      "id": "tiered-skirt-ivory",
+      "name": "아이보리 티어드 프릴 스커트",
+      "category": "bottom",
+      "slot": "bottom",
+      "price": 0,
+      "preview": "assets/preview-tiered-skirt-ivory.png",
+      "silhouette": "tiered-skirt"
     }
   ],
   "audio": {
@@ -701,6 +710,16 @@
         {
           "id": "bottom",
           "path": "assets/a-line-skirt-beige.png",
+          "z": 40
+        }
+      ]
+    },
+    "tiered-skirt": {
+      "slot": "bottom",
+      "layers": [
+        {
+          "id": "bottom",
+          "path": "assets/tiered-skirt-ivory.png",
           "z": 40
         }
       ]
