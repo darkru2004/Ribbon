@@ -168,6 +168,7 @@ def build(output, external=False):
         if filename == "catalog.json":
             content = json.dumps(catalog, ensure_ascii=False).replace("<", "\\u003c")
         html = html.replace(marker, content)
+    html = html.replace("/* INLINE_EK_PATCH */", json.dumps((ROOT / "ek-patch.js").read_text(), ensure_ascii=False))
     html = html.replace("/* INLINE_ENGLISH_TEMPLATE */", english_template())
     html = html.replace("/* INLINE_ENGLISH_APP */", english_script())
     html = html.replace("/* INLINE_ART */", json.dumps(assets, separators=(",", ":")))
