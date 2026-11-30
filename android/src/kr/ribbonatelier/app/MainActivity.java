@@ -13,6 +13,7 @@ import android.provider.MediaStore;
 import android.util.Base64;
 import android.view.View;
 import android.webkit.ValueCallback;
+import android.webkit.PermissionRequest;
 import android.webkit.WebChromeClient;
 import android.webkit.WebMessage;
 import android.webkit.WebMessagePort;
@@ -40,6 +41,7 @@ public final class MainActivity extends Activity {
     private static final int IMPORT = 1;
     private static final int EXPORT = 2;
     private static final int PHOTO = 3;
+    private static final int CAMERA = 4;
     private static final int MAX_PHOTO_EDGE = 4200;
     private WebView web;
     private TextToSpeech speech;
@@ -54,6 +56,7 @@ public final class MainActivity extends Activity {
     private WebMessagePort exportPort;
     private boolean loaded;
     private boolean showingError;
+    private PermissionRequest pendingCameraRequest;
 
     @Override protected void onCreate(Bundle state) {
         super.onCreate(state);
@@ -94,6 +97,26 @@ public final class MainActivity extends Activity {
             }
         });
         web.setWebChromeClient(new WebChromeClient() {
+            // 폭발 고양이 QR 스캔용 카메라. 리본 주소의 요청만, 사용자가 앱 권한을 허용했을 때만 넘겨 준다.
+            @Override public void onPermissionRequest(final PermissionRequest request) {
+                boolean video = false, other = false;
+                for (String r : request.getResources()) {
+                    if (PermissionRequest.RESOURCE_VIDEO_CAPTURE.equals(r)) video = true; else other = true;
+                }
+                if (!video || other || !isRibbonOrigin(request.getOrigin())) { request.deny(); return; }
+                if (checkSelfPermission(android.Manifest.permission.CAMERA) == android.content.pm.PackageManager.PERMISSION_GRANTED) {
+                    request.grant(new String[]{PermissionRequest.RESOURCE_VIDEO_CAPTURE});
+                } else {
+                    if (pendingCameraRequest != null) pendingCameraRequest.deny();
+                    pendingCameraRequest = request;
+                    requestPermissions(new String[]{android.Manifest.permission.CAMERA}, CAMERA);
+                }
+            }
+
+            @Override public void onPermissionRequestCanceled(PermissionRequest request) {
+                if (pendingCameraRequest == request) pendingCameraRequest = null;
+            }
+
             @Override public boolean onShowFileChooser(WebView view, ValueCallback<Uri[]> callback,
                     FileChooserParams options) {
                 if (!loaded || filePicker != null || pendingExport != null) return false;
@@ -125,6 +148,24 @@ public final class MainActivity extends Activity {
             }
         });
         web.loadUrl(URL);
+    }
+
+    private static boolean isRibbonOrigin(Uri origin) {
+        return "https".equals(origin.getScheme()) && ORIGIN.getHost().equals(origin.getHost())
+            && (origin.getPort() == -1 || origin.getPort() == 443);
+    }
+
+    @Override public void onRequestPermissionsResult(int code, String[] permissions, int[] results) {
+        super.onRequestPermissionsResult(code, permissions, results);
+        if (code != CAMERA || pendingCameraRequest == null) return;
+        PermissionRequest request = pendingCameraRequest;
+        pendingCameraRequest = null;
+        if (results.length > 0 && results[0] == android.content.pm.PackageManager.PERMISSION_GRANTED) {
+            request.grant(new String[]{PermissionRequest.RESOURCE_VIDEO_CAPTURE});
+        } else {
+            request.deny();
+            Toast.makeText(this, "카메라 권한이 없어서 QR을 읽을 수 없어요. 코드를 붙여넣어 연결하세요.", Toast.LENGTH_LONG).show();
+        }
     }
 
     private static boolean isRibbon(Uri uri) {
