@@ -616,6 +616,15 @@
       "price": 0,
       "preview": "assets/preview-school-pleated-skirt-navy.png",
       "silhouette": "school-pleated-skirt"
+    },
+    {
+      "id": "a-line-skirt-beige",
+      "name": "베이지 A라인 스커트",
+      "category": "bottom",
+      "slot": "bottom",
+      "price": 0,
+      "preview": "assets/preview-a-line-skirt-beige.png",
+      "silhouette": "a-line-skirt"
     }
   ],
   "audio": {
@@ -682,6 +691,16 @@
         {
           "id": "bottom",
           "path": "assets/school-pleated-skirt-navy.png",
+          "z": 40
+        }
+      ]
+    },
+    "a-line-skirt": {
+      "slot": "bottom",
+      "layers": [
+        {
+          "id": "bottom",
+          "path": "assets/a-line-skirt-beige.png",
           "z": 40
         }
       ]
