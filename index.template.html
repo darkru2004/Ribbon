@@ -35,7 +35,6 @@
       <button type="button" data-view-button="wardrobe" aria-pressed="true">옷장</button>
       <button type="button" data-view-button="tasks" aria-pressed="false">주간 계획표</button>
       <button type="button" data-view-button="english" aria-pressed="false">영어</button>
-      <button type="button" data-view-button="board" aria-pressed="false">보드게임</button>
       <button type="button" data-view-button="shop" aria-pressed="false">상점</button>
       <button type="button" data-view-button="parent" aria-pressed="false">부모 관리</button>
     </div>
@@ -127,46 +126,6 @@
     <section class="wardrobe english-pane" data-pane="english" aria-labelledby="english-heading" hidden>
       <div class="wardrobe-head"><div><h2 id="english-heading">영어 받아쓰기</h2></div></div>
       <div id="english-host"></div>
-    </section>
-    <section class="wardrobe ribbon-board-pane" data-pane="board" aria-labelledby="board-title" hidden>
-      <div class="wardrobe-head"><div><p>PLAY TOGETHER</p><h2 id="board-title">보드게임</h2></div><span class="wardrobe-mark" aria-hidden="true">♧</span></div>
-      <div class="rb-game-intro">
-        <div class="rb-game-icon" aria-hidden="true">🐱</div>
-        <div><h3>아빠와 함께 놀기</h3><p>아빠가 보드게임 아카이브에서 방을 만들면 함께 들어갈 수 있어.</p><small>폭발 고양이 · 우노</small></div>
-      </div>
-      <p class="rb-message" id="rb-load" role="status">보드게임 불러오는 중…</p>
-      <div class="rb-panel" id="rb-net" hidden>
-        <div class="rb-steps"><span>♥</span><div><strong>아빠 방에 들어가기 (Wi-Fi)</strong><p>아빠 아카이브에 뜬 6자리 번호를 넣어 줘. 같은 Wi-Fi여야 해.</p><small id="rb-net-games"></small></div></div>
-        <label class="visually-hidden" for="rb-net-room">방 번호</label>
-        <input id="rb-net-room" inputmode="numeric" maxlength="6" autocomplete="off" placeholder="000000">
-        <div class="rb-buttons"><button type="button" class="save" id="rb-net-join">들어가기</button></div>
-        <p class="rb-message" id="rb-net-msg" role="status"></p>
-      </div>
-      <div id="rb-net-game" hidden><div class="rb-net-bar"><strong id="rb-net-title">보드게임</strong><span id="rb-net-state"></span><button type="button" id="rb-net-leave">나가기</button></div><div id="rb-net-host"></div></div>
-      <div id="rb-ek-package"></div>
-      <div id="rb-uno-package"></div>
-      <details><summary>이전 연결 실험실</summary>
-      <div class="rb-panel" id="rb-connect">
-        <div class="rb-steps"><span>1</span><div><strong>아빠에게 받은 초대 코드</strong><p>같은 Wi-Fi에 연결한 뒤 코드를 아래에 붙여 넣어 줘.</p></div></div>
-        <label class="visually-hidden" for="rb-invite">초대 코드</label>
-        <textarea id="rb-invite" rows="4" maxlength="60000" spellcheck="false" autocapitalize="off" autocomplete="off" placeholder="초대 코드 붙여 넣기"></textarea>
-        <div class="rb-buttons"><button type="button" class="reset" id="rb-paste">붙여넣기</button><button type="button" class="save" id="rb-join">방 참가하기</button></div>
-        <div id="rb-answer-panel" hidden>
-          <div class="rb-steps"><span>2</span><div><strong>응답 코드를 아빠에게 보내기</strong><p>아빠가 응답 코드를 입력하면 연결돼.</p></div></div>
-          <label class="visually-hidden" for="rb-answer">응답 코드</label><textarea id="rb-answer" rows="4" readonly></textarea>
-          <div class="rb-buttons"><button type="button" class="reset" id="rb-copy">코드 복사</button><button type="button" class="save" id="rb-share" hidden>코드 공유</button></div>
-        </div>
-      </div>
-      <div class="rb-status"><span id="rb-indicator" aria-hidden="true"></span><strong id="rb-state" role="status">연결 대기 중</strong><button type="button" class="reset" id="rb-leave" disabled>연결 초기화</button></div>
-      <p id="rb-message" class="rb-message" role="status"></p>
-      <div class="rb-panel" id="rb-play" hidden>
-        <div class="rb-steps"><span>♧</span><div><strong>카드 뽑기 연결 테스트</strong><p id="rb-turn"></p></div></div>
-        <p id="rb-counts"></p><div id="rb-hand" class="rb-hand" aria-label="내 카드"></div>
-        <div class="rb-buttons"><button type="button" class="save" id="rb-draw" disabled>카드 한 장 뽑기</button></div>
-        <small id="rb-revision"></small>
-      </div>
-      </details>
-      <p class="rb-note">게임 패키지는 기기에만 저장돼. 코인, 옷장, 일정 및 영어 기록에는 영향을 주지 않아.</p>
     </section>
     <section class="wardrobe economy-pane" data-pane="shop" aria-labelledby="shop-title" hidden>
       <div class="wardrobe-head"><div><h2 id="shop-title">상점</h2></div></div>
@@ -260,7 +219,6 @@
   </form>
 </dialog>
 <template id="english-template">/* INLINE_ENGLISH_TEMPLATE */</template>
-<script type="module">/* INLINE_BOARD_LOADER */</script>
 <script>/* INLINE_PHOTO */</script>
 <script>/* INLINE_ENGLISH_APP */</script>
 <script type="application/json" id="catalog">/* INLINE_CATALOG */</script>
@@ -269,7 +227,6 @@
 <script>/* INLINE_ECONOMY */</script>
 <script>/* INLINE_AUDIO */</script>
 <script>/* INLINE_APP */</script>
-<script>/* INLINE_BOARD_GUEST */</script>
 <script>
 // 오프라인 실행(sw.js): https로 열렸을 때만. 실패해도 앱은 그대로 동작한다.
 if ('serviceWorker' in navigator && (location.protocol === 'https:' || location.hostname === '127.0.0.1')) navigator.serviceWorker.register('./sw.js').catch(() => {});
