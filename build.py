@@ -16,8 +16,7 @@ FILES = {
     "/* INLINE_AUDIO */": "audio.js",
     "/* INLINE_APP */": "app.js",
     "/* INLINE_BOARD_GUEST */": "board-guest.js",
-    "/* INLINE_EK_PACKAGE */": "ek-package.js",
-    "/* INLINE_UNO_PACKAGE */": "uno-package.js",
+    "/* INLINE_BOARD_LOADER */": "board-loader.js",
 }
 
 
@@ -135,8 +134,24 @@ def compile_wardrobe(catalog, root=ROOT):
     return catalog
 
 
+IMPORT_RE = re.compile(r"""(?:\bfrom\s*|\bimport\s*\(\s*|\bimport\s+|new\s+URL\(\s*)["'](\.{1,2}/[^"']+)["']""")
+
+
+def missing_imports(source, files):
+    """받은 모듈이 상대 경로로 부르는 파일이 모두 lock 목록에 있는지(빠지면 폰에서 그 게임만 조용히 깨진다)."""
+    out = set()
+    for name in files:
+        if not name.endswith(".js"):
+            continue
+        for ref in IMPORT_RE.findall((Path(source) / name).read_text()):
+            target = os.path.normpath(os.path.join(os.path.dirname(name), ref)).replace(os.sep, "/")
+            if target not in files:
+                out.add(f"{target} ({name})")
+    return out
+
+
 def vendor_boardarchive(output, source):
-    """고정 커밋의 Boardarchive 파일을 배포 폴더 ba/ 아래로 복사한다(리본 연결 시험).
+    """고정 커밋의 Boardarchive 파일을 배포 폴더 ba/ 아래로 복사한다(보드게임 손님 탭이 이 코드를 그대로 쓴다).
 
     source: 그 커밋으로 받아 둔 Boardarchive 폴더(없으면 건너뜀 → 화면에 '아카이브 코드 없음').
     """
@@ -150,12 +165,16 @@ def vendor_boardarchive(output, source):
     if head != lock["commit"]:
         raise ValueError(f"Boardarchive commit {head[:7] or '?'} != lock {lock['commit'][:7]}")
     dest = output.parent / "ba"
+    files = set(lock["files"])
     for name in lock["files"]:
         if name.startswith("/") or ".." in Path(name).parts:
             raise ValueError(f"Bad Boardarchive path: {name}")
         target = dest / name
         target.parent.mkdir(parents=True, exist_ok=True)
         target.write_bytes((source / name).read_bytes())
+    missing = sorted(missing_imports(source, files))
+    if missing:
+        raise ValueError("boardarchive.lock.json files에 빠진 파일: " + ", ".join(missing))
     (dest / "lock.json").write_text(json.dumps({"commit": lock["commit"], "files": lock["files"]}))
     return lock["commit"]
 
@@ -194,7 +213,6 @@ def build(output, external=False, boardarchive=None):
         if filename == "catalog.json":
             content = json.dumps(catalog, ensure_ascii=False).replace("<", "\\u003c")
         html = html.replace(marker, content)
-    html = html.replace("/* INLINE_EK_PATCH */", json.dumps((ROOT / "ek-patch.js").read_text(), ensure_ascii=False))
     html = html.replace("/* INLINE_ENGLISH_TEMPLATE */", english_template())
     html = html.replace("/* INLINE_ENGLISH_APP */", english_script())
     html = html.replace("/* INLINE_ART */", json.dumps(assets, separators=(",", ":")))

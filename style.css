@@ -386,3 +386,11 @@ body[data-view="board"] .stage{display:none}
 .rb-card{display:grid;place-items:center;aspect-ratio:5/7;width:60px;background:#f7e9cd;border:2px solid #cfad77;border-radius:9px;color:#6c4c35;font-size:20px;font-weight:800}
 .rb-note{margin:12px 0 0}
 @media(max-width:630px){.game-tabs{min-width:0;flex-wrap:wrap}.game-tabs button{flex:1 0 auto}.game-nav{align-items:center}.rb-panel{padding:12px}.rb-game-intro{padding:12px;gap:10px}}
+/* 보드게임 패키지 패널: Boardarchive src/pkg-ui.js가 만드는 모양(.paper·.btn·.row·.muted)을 리본 색으로 */
+.ribbon-board-pane .paper{border:1px solid var(--line);border-radius:17px;padding:14px 16px;margin:12px 0;background:#fffaf3;box-sizing:border-box;min-width:0}
+.ribbon-board-pane .paper h3{margin:0;font-size:18px}
+.ribbon-board-pane .paper .muted{font-size:13px;line-height:1.55;color:var(--muted)}
+.ribbon-board-pane .paper .row{display:flex;gap:8px;flex-wrap:wrap}
+.ribbon-board-pane .btn,#ekOverlay .btn,#unoOverlay .btn{min-height:44px;padding:0 14px;border-radius:12px;border:1px solid var(--line);background:#fff;color:#563d32;font-weight:700;font-size:14px;cursor:pointer}
+.ribbon-board-pane .btn.go{flex:1;background:#75539a;border-color:#75539a;color:#fff}
+#ekOverlay .btn.small,#unoOverlay .btn.small{min-height:36px;font-size:13px}

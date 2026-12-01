@@ -134,6 +134,7 @@
         <div class="rb-game-icon" aria-hidden="true">🐱</div>
         <div><h3>아빠와 함께 놀기</h3><p>아빠가 보드게임 아카이브에서 방을 만들면 함께 들어갈 수 있어.</p><small>폭발 고양이 · 우노</small></div>
       </div>
+      <p class="rb-message" id="rb-load" role="status">보드게임 불러오는 중…</p>
       <div id="rb-ek-package"></div>
       <div id="rb-uno-package"></div>
       <details><summary>이전 연결 실험실</summary>
@@ -251,23 +252,7 @@
   </form>
 </dialog>
 <template id="english-template">/* INLINE_ENGLISH_TEMPLATE */</template>
-<script type="module">
-// 리본 ↔ Boardarchive 연결 시험: 고정 커밋에서 받은 모듈(ba/)을 불러와 제목 아래 버전 줄에 결과를 붙인다.
-(async () => {
-  const line = document.getElementById('web-version');
-  const show = text => { if (line) line.textContent = line.textContent.replace(/ · 아카이브.*$/, '') + ' · ' + text; };
-  try {
-    const lock = await (await fetch('./ba/lock.json', { cache: 'no-store' })).json();
-    const mod = await import('./ba/core/compat.js');
-    const info = mod.compatInfo({ id: 'probe', version: '0', compatVersion: 1 }, 'ribbon');
-    window.RibbonBoardarchive = { ok: true, commit: lock.commit, protocolVersion: mod.PROTOCOL_VERSION, info };
-    show(`아카이브 연결 ✓ ${lock.commit.slice(0, 7)} · 통신 v${mod.PROTOCOL_VERSION}`);
-  } catch (error) {
-    window.RibbonBoardarchive = { ok: false, error: String(error && error.message || error) };
-    show('아카이브 코드 없음');
-  }
-})();
-</script>
+<script type="module">/* INLINE_BOARD_LOADER */</script>
 <script>/* INLINE_PHOTO */</script>
 <script>/* INLINE_ENGLISH_APP */</script>
 <script type="application/json" id="catalog">/* INLINE_CATALOG */</script>
@@ -277,7 +262,5 @@
 <script>/* INLINE_AUDIO */</script>
 <script>/* INLINE_APP */</script>
 <script>/* INLINE_BOARD_GUEST */</script>
-<script>/* INLINE_EK_PACKAGE */</script>
-<script>/* INLINE_UNO_PACKAGE */</script>
 </body>
 </html>
