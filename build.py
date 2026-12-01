@@ -162,6 +162,9 @@ def vendor_boardarchive(output, source):
     head = (source / ".git" / "HEAD").read_text().strip() if (source / ".git" / "HEAD").is_file() else ""
     if head.startswith("ref:"):
         head = (source / ".git" / head[5:]).read_text().strip()
+    if not head:   # git worktree 등 .git이 파일인 경우
+        import subprocess
+        head = subprocess.run(["git", "-C", str(source), "rev-parse", "HEAD"], capture_output=True, text=True).stdout.strip()
     if head != lock["commit"]:
         raise ValueError(f"Boardarchive commit {head[:7] or '?'} != lock {lock['commit'][:7]}")
     dest = output.parent / "ba"
@@ -219,6 +222,19 @@ def build(output, external=False, boardarchive=None):
     output.parent.mkdir(parents=True, exist_ok=True)
     vendor_boardarchive(output, boardarchive)
     output.write_text(html)
+    write_service_worker(output, build_id)
+
+
+def write_service_worker(output, build_id):
+    """오프라인 실행용 sw.js: 배포 번호와 미리 저장할 파일(index.html + ba/ 전부)을 채워 넣는다."""
+    files = ["./", "./" + output.name]
+    ba = output.parent / "ba"
+    if ba.is_dir():
+        files += sorted("./" + p.relative_to(output.parent).as_posix() for p in ba.rglob("*") if p.is_file())
+    stamp = build_id if build_id != "로컬 빌드" else "local-" + str(len(output.read_bytes()))
+    sw = (ROOT / "sw.js").read_text()
+    sw = sw.replace("/* BUILD */'dev'", json.dumps(stamp)).replace("/* PRECACHE */['./', './index.html']", json.dumps(files))
+    (output.parent / "sw.js").write_text(sw)
 
 
 if __name__ == "__main__":

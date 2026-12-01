@@ -3,6 +3,7 @@
 # 하는 일: 리본을 build.py로 만들고(ba/ 포함) Boardarchive와 각자 다른 주소로 띄운 뒤, 가짜 ntfy 중계로
 #   ① 리본이 ba/ 코드를 불러오고 다른 탭이 멀쩡한지 ② 폭발 고양이·우노 방 번호 연결(첫 인사 포함)
 #   ③ 규칙 버전이 다르면 양쪽에 이유가 뜨고 코드가 안 넘어가는지 ④ 카드 뽑기 실험실 손님이 ba/ 연결 코드로 붙었는지 를 본다.
+# ⑤ 한 번 연 뒤 오프라인으로 다시 열리는지(서비스 워커).
 # 실제 WebRTC 연결(주소 수집)은 이 시험 환경에서 안 되므로 폰에서 확인한다.
 # 실제 게임 패키지 JSON은 비공개라 가짜 패키지를 만들고, 띄운 복사본의 고정 해시만 그 해시로 바꾼다.
 import subprocess, sys, time, re, os, json, hashlib, shutil, tempfile
@@ -113,6 +114,21 @@ try:
             guest.fill("#rb-invite", '{"v":9,"type":"offer","sdp":"v=0"}'); guest.click("#rb-join")
             guest.wait_for_function("document.getElementById('rb-message').textContent.includes('버전이 맞지')", timeout=8000)
         check("카드 뽑기 실험실 손님: ba/ 연결 코드(LanLink)로 동작하고 잘못된 코드·다른 통신 버전은 안내한다", e)
+        def f():
+            c = br.new_context(viewport={"width": 420, "height": 900})   # 서비스 워커 허용
+            c.route(re.compile(r"https://(fonts|cdn)\..*"), lambda r: r.fulfill(status=200, body="", content_type="text/css"))
+            p = c.new_page(); p.on("pageerror", lambda e: errs.append(str(e)))
+            p.goto(f"http://127.0.0.1:{P_RB}/", wait_until="domcontentloaded")
+            p.wait_for_function("navigator.serviceWorker && navigator.serviceWorker.controller", timeout=15000)
+            p.wait_for_function("window.RibbonBoardarchive && RibbonBoardarchive.ok", timeout=10000)
+            c.set_offline(True)
+            p.reload(wait_until="domcontentloaded")
+            p.wait_for_function("window.RibbonBoardarchive", timeout=15000)
+            assert p.evaluate("RibbonBoardarchive.ok"), p.evaluate("RibbonBoardarchive.error")
+            p.click("[data-view-button=board]"); assert p.locator("#rb-ek-package .paper").count() == 1
+            p.click("[data-view-button=wardrobe]"); assert p.locator("[data-pane=wardrobe]").is_visible()
+            c.close()
+        check("오프라인: 한 번 연 뒤 인터넷이 끊겨도 앱과 보드게임 패널이 열린다(서비스 워커)", f)
         check("화면 오류 없음", lambda: (_ for _ in ()).throw(AssertionError(errs[:3])) if errs else None)
         br.close()
 finally:

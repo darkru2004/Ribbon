@@ -262,5 +262,9 @@
 <script>/* INLINE_AUDIO */</script>
 <script>/* INLINE_APP */</script>
 <script>/* INLINE_BOARD_GUEST */</script>
+<script>
+// 오프라인 실행(sw.js): https로 열렸을 때만. 실패해도 앱은 그대로 동작한다.
+if ('serviceWorker' in navigator && (location.protocol === 'https:' || location.hostname === '127.0.0.1')) navigator.serviceWorker.register('./sw.js').catch(() => {});
+</script>
 </body>
 </html>
