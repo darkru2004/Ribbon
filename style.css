@@ -394,3 +394,20 @@ body[data-view="board"] .stage{display:none}
 .ribbon-board-pane .btn,#ekOverlay .btn,#unoOverlay .btn{min-height:44px;padding:0 14px;border-radius:12px;border:1px solid var(--line);background:#fff;color:#563d32;font-weight:700;font-size:14px;cursor:pointer}
 .ribbon-board-pane .btn.go{flex:1;background:#75539a;border-color:#75539a;color:#fff}
 #ekOverlay .btn.small,#unoOverlay .btn.small{min-height:36px;font-size:13px}
+
+/* 정식 게임 Wi-Fi 손님(board-loader.js): 아카이브 게임 화면을 그대로 띄우는 전체 화면 */
+#rb-net-room{width:100%;box-sizing:border-box;font-size:30px;letter-spacing:8px;text-align:center;padding:8px;border:1px solid var(--line);border-radius:12px}
+#rb-net-game{position:fixed;inset:0;z-index:1000;background:#0e2a20;display:flex;flex-direction:column;padding:env(safe-area-inset-top) 0 env(safe-area-inset-bottom)}
+#rb-net-game[hidden]{display:none}
+.rb-net-bar{display:flex;align-items:center;gap:8px;padding:6px 10px;color:#f6f4ec;font-size:13px}
+.rb-net-bar strong{font-size:15px}
+.rb-net-bar span{flex:1;opacity:.8;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.rb-net-bar button{min-height:36px;padding:0 14px;border-radius:10px;border:1px solid #fff6;background:#0006;color:#fff}
+#rb-net-host{flex:1;min-height:0;overflow:auto;padding:0 6px 6px}
+#rb-net-host .g-uno{height:calc(100dvh - 60px - env(safe-area-inset-top) - env(safe-area-inset-bottom))}
+.rb-net-result{position:fixed;inset:0;z-index:1001;display:grid;place-items:center;background:#000a}
+.rb-net-result>div{background:#fff;border-radius:18px;padding:18px;width:min(92vw,380px)}
+.rb-net-result h3{margin:0 0 10px;font-size:22px;text-align:center}
+.rb-net-result p{display:flex;gap:10px;margin:6px 0;font-size:15px}
+.rb-net-result p b{width:36px}
+.rb-net-result button{width:100%;margin-top:12px;min-height:44px}

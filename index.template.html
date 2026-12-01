@@ -135,6 +135,14 @@
         <div><h3>아빠와 함께 놀기</h3><p>아빠가 보드게임 아카이브에서 방을 만들면 함께 들어갈 수 있어.</p><small>폭발 고양이 · 우노</small></div>
       </div>
       <p class="rb-message" id="rb-load" role="status">보드게임 불러오는 중…</p>
+      <div class="rb-panel" id="rb-net" hidden>
+        <div class="rb-steps"><span>♥</span><div><strong>아빠 방에 들어가기 (Wi-Fi)</strong><p>아빠 아카이브에 뜬 6자리 번호를 넣어 줘. 같은 Wi-Fi여야 해.</p><small id="rb-net-games"></small></div></div>
+        <label class="visually-hidden" for="rb-net-room">방 번호</label>
+        <input id="rb-net-room" inputmode="numeric" maxlength="6" autocomplete="off" placeholder="000000">
+        <div class="rb-buttons"><button type="button" class="save" id="rb-net-join">들어가기</button></div>
+        <p class="rb-message" id="rb-net-msg" role="status"></p>
+      </div>
+      <div id="rb-net-game" hidden><div class="rb-net-bar"><strong id="rb-net-title">보드게임</strong><span id="rb-net-state"></span><button type="button" id="rb-net-leave">나가기</button></div><div id="rb-net-host"></div></div>
       <div id="rb-ek-package"></div>
       <div id="rb-uno-package"></div>
       <details><summary>이전 연결 실험실</summary>

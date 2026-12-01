@@ -1,7 +1,7 @@
 {
   "_doc": "리본이 가져다 쓰는 Boardarchive 코드. 이 커밋에서만 받는다(같은 빌드 = 같은 코드). 바꾸려면 commit을 새 커밋으로 고치고, 불러오는 파일이 늘면 files에 추가한다(빠지면 build.py가 빌드를 멈춘다).",
   "repo": "darkru2004/Boardarchive",
-  "commit": "9c6002db62db8b00a91eef4b421a40f3a50cf823",
+  "commit": "4dc7dd347b07eff324f923399b54d8b073364ad8",
   "files": [
     "core/compat.js",
     "core/multiplayer.js",
@@ -9,6 +9,12 @@
     "src/pkg-ui.js",
     "src/ek-package.js",
     "src/ek-patch.js",
-    "src/uno-package.js"
+    "src/uno-package.js",
+    "core/rng.js",
+    "core/netplay.js",
+    "src/netroom.js",
+    "src/netguest.js",
+    "games/index.json",
+    "games/uno.js"
   ]
 }

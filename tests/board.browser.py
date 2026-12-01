@@ -36,10 +36,10 @@ res = []; errs = []
 def check(name, fn):
     try: fn(); res.append(True); print("✅", name)
     except Exception as e: res.append(False); print("❌", name, "—", repr(e)[:400])
-RELAY = f"window.__EK_RELAY=window.__UNO_RELAY='http://127.0.0.1:{P_NTFY}';"
+RELAY = f"window.__EK_RELAY=window.__UNO_RELAY=window.__BA_RELAY='http://127.0.0.1:{P_NTFY}';"
 try:
     with sync_playwright() as pw:
-        br = pw.chromium.launch(executable_path="/usr/bin/google-chrome", headless=True, args=["--no-sandbox", "--disable-features=WebRtcHideLocalIpsWithMdns"])
+        br = pw.chromium.launch(executable_path="/usr/bin/google-chrome", headless=True, args=["--no-sandbox", "--disable-features=WebRtcHideLocalIpsWithMdns", "--allow-loopback-in-peer-connection"])
         def ctx():
             c = br.new_context(viewport={"width": 420, "height": 900}, service_workers="block"); c.add_init_script(RELAY)
             c.route(re.compile(r"https://(fonts|cdn)\..*"), lambda r: r.fulfill(status=200, body="", content_type="text/css")); return c
@@ -70,7 +70,7 @@ try:
         def install(p, scope, pack):
             p.set_input_files(f"{scope} input[type=file]", pack); p.wait_for_function(f"document.querySelector('{scope} small').textContent.includes('저장 완료')", timeout=10000)
         def open_pair(key):
-            gid = "exploding-kittens" if key == "ek" else "uno"
+            gid = "exploding-kittens-wifi" if key == "ek" else "uno-wifi"   # 아카이브 홈의 Wi-Fi 패키지 카드(정식 게임 카드와 따로)
             host.click(f"#allGrid [data-id={gid}]"); host.wait_for_selector("#setupHolder section"); install(host, "#setupHolder", packs[key])
             host.click("#setupHolder button:has-text('게임 실행 · 방 만들기')")
             install(guest, f"#rb-{key}-package", packs[key]); guest.click(f"#rb-{key}-package button:has-text('게임 실행 · 방 참가')")
@@ -104,6 +104,48 @@ try:
             assert got.startswith("ERR:") and "상대 앱을 업데이트" in got, got
             close_pair(ov); open(f, "w").write(s)
         check("우노: 아카이브만 규칙 버전이 오르면 손님은 코드를 못 받고 양쪽에 이유가 뜬다", d)
+
+        # ---------- 정식 게임 Wi-Fi(아카이브 공통 기반): 리본이 ba/games/uno.js로 같은 화면을 띄워 손님으로 끝까지 ----------
+        G = ".g-uno"
+        def act(p, scope=""):
+            sc = (scope + " " if scope else "") + G
+            ov = p.locator(f"{sc} .un-ov:not([hidden])")
+            if ov.count() and not ov.locator("[data-a=finish]").count():
+                for sel in ["[data-m=accept]", "[data-color]", "[data-a=close]"]:
+                    if ov.locator(sel).count(): ov.locator(sel).first.click(); return True
+            if not p.locator(f"{sc} .un-handbox.on").count(): return False
+            if p.locator(f"{sc} [data-a=uno]:not([disabled])").count() and "on" not in (p.get_attribute(f"{sc} [data-a=uno]", "class") or ""): p.click(f"{sc} [data-a=uno]")
+            ok = p.locator(f"{sc} .un-hand button.ok")
+            if ok.count(): ok.first.click(); return True
+            if p.locator(f"{sc} [data-a=pass]:not([disabled])").count(): p.click(f"{sc} [data-a=pass]"); return True
+            if p.locator(f"{sc} .un-deck:not([disabled])").count(): p.click(f"{sc} .un-deck"); return True
+            return False
+        def g():
+            host.goto(f"http://127.0.0.1:{P_BA}/?fast=1&v=3"); host.wait_for_selector("#allGrid")
+            guest.click("[data-view-button=board]")
+            assert guest.locator("#rb-net").is_visible(), "Wi-Fi 참가 칸"
+            assert "우노" in guest.inner_text("#rb-net-games")
+            host.click("#allGrid [data-id=uno]"); host.wait_for_selector("#setup .seat"); host.click("button[data-n='3']"); host.click("#btnHostNet")
+            host.wait_for_selector("#netRoom", timeout=20000); room = host.inner_text("#netRoom").strip()
+            guest.fill("#rb-net-room", room); guest.click("#rb-net-join")
+            guest.wait_for_selector(f"#rb-net-host {G} .un-hand button", timeout=30000); host.wait_for_selector(f"{G} .un-hand button", timeout=30000)
+            guest.screenshot(path="/tmp/ribbon-uno-start.png")
+            assert "아빠" in guest.inner_text(f"#rb-net-host {G} .un-opps")
+            mv = 0
+            for _ in range(4000):
+                if host.locator(f"{G} [data-a=finish]").count() and guest.locator(f"#rb-net-host {G} [data-a=finish]").count(): break
+                act(host); mv += 1 if act(guest, "#rb-net-host") else 0
+                host.wait_for_timeout(15)
+            else: raise AssertionError("끝나지 않음")
+            assert mv > 0, "리본 손님이 한 번도 못 둠"
+            guest.click(f"#rb-net-host {G} [data-a=finish]"); guest.wait_for_selector(".rb-net-result", timeout=5000)
+            guest.screenshot(path="/tmp/ribbon-uno-end.png")
+            assert "등" in guest.inner_text(".rb-net-result")
+            guest.click(".rb-net-result button"); assert guest.locator("#rb-net-game").is_hidden()
+            host.click(f"{G} [data-a=finish]"); host.wait_for_selector(".modal .rank-row", timeout=5000)
+            assert "(Wi-Fi)" in host.inner_text(".modal")
+            host.goto(f"http://127.0.0.1:{P_BA}/?fast=1"); host.wait_for_selector("#allGrid")
+        check("정식 우노 Wi-Fi: 아카이브 방장 ↔ 리본 손님 방 번호 → 같은 게임 화면으로 끝까지 → 결과", g)
 
         def e():
             # 이 시험 환경에는 WebRTC 주소 수집이 안 돼(네트워크 장치 없음) 실제 연결은 폰에서 본다. 여기서는 손님 화면이 ba/ LanLink·호환 정보로 붙었는지만 본다.
