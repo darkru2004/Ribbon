@@ -251,6 +251,23 @@
   </form>
 </dialog>
 <template id="english-template">/* INLINE_ENGLISH_TEMPLATE */</template>
+<script type="module">
+// 리본 ↔ Boardarchive 연결 시험: 고정 커밋에서 받은 모듈(ba/)을 불러와 제목 아래 버전 줄에 결과를 붙인다.
+(async () => {
+  const line = document.getElementById('web-version');
+  const show = text => { if (line) line.textContent = line.textContent.replace(/ · 아카이브.*$/, '') + ' · ' + text; };
+  try {
+    const lock = await (await fetch('./ba/lock.json', { cache: 'no-store' })).json();
+    const mod = await import('./ba/core/compat.js');
+    const info = mod.compatInfo({ id: 'probe', version: '0', compatVersion: 1 }, 'ribbon');
+    window.RibbonBoardarchive = { ok: true, commit: lock.commit, protocolVersion: mod.PROTOCOL_VERSION, info };
+    show(`아카이브 연결 ✓ ${lock.commit.slice(0, 7)} · 통신 v${mod.PROTOCOL_VERSION}`);
+  } catch (error) {
+    window.RibbonBoardarchive = { ok: false, error: String(error && error.message || error) };
+    show('아카이브 코드 없음');
+  }
+})();
+</script>
 <script>/* INLINE_PHOTO */</script>
 <script>/* INLINE_ENGLISH_APP */</script>
 <script type="application/json" id="catalog">/* INLINE_CATALOG */</script>

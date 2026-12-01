@@ -1,0 +1,6 @@
+{
+  "_doc": "리본이 가져다 쓰는 Boardarchive 코드. 이 커밋에서만 받는다(같은 빌드 = 같은 코드). 바꾸려면 commit을 새 커밋으로 고치고 files에 필요한 파일을 추가한다.",
+  "repo": "darkru2004/Boardarchive",
+  "commit": "caae5a2d01d2adfe0dcf03c75db6f092dc737473",
+  "files": ["core/compat.js"]
+}

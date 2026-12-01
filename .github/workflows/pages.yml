@@ -22,9 +22,18 @@ jobs:
           python-version: '3.12'
       - name: Install image validation dependency
         run: python -m pip install Pillow
+      - name: Read pinned Boardarchive commit
+        id: ba
+        run: echo "commit=$(python3 -c 'import json;print(json.load(open("boardarchive.lock.json"))["commit"])')" >> "$GITHUB_OUTPUT"
+      - uses: actions/checkout@v4
+        with:
+          repository: darkru2004/Boardarchive
+          ref: ${{ steps.ba.outputs.commit }}
+          path: .boardarchive
+          persist-credentials: false
       - name: Build standalone HTML
         run: |
-          python3 build.py _site/index.html
+          python3 build.py _site/index.html --boardarchive .boardarchive
           cp android/Ribbon-Atelier-*.apk _site/
       - uses: actions/upload-pages-artifact@v3
         with:

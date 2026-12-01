@@ -135,7 +135,32 @@ def compile_wardrobe(catalog, root=ROOT):
     return catalog
 
 
-def build(output, external=False):
+def vendor_boardarchive(output, source):
+    """고정 커밋의 Boardarchive 파일을 배포 폴더 ba/ 아래로 복사한다(리본 연결 시험).
+
+    source: 그 커밋으로 받아 둔 Boardarchive 폴더(없으면 건너뜀 → 화면에 '아카이브 코드 없음').
+    """
+    lock = json.loads((ROOT / "boardarchive.lock.json").read_text())
+    if not source:
+        return None
+    source = Path(source)
+    head = (source / ".git" / "HEAD").read_text().strip() if (source / ".git" / "HEAD").is_file() else ""
+    if head.startswith("ref:"):
+        head = (source / ".git" / head[5:]).read_text().strip()
+    if head != lock["commit"]:
+        raise ValueError(f"Boardarchive commit {head[:7] or '?'} != lock {lock['commit'][:7]}")
+    dest = output.parent / "ba"
+    for name in lock["files"]:
+        if name.startswith("/") or ".." in Path(name).parts:
+            raise ValueError(f"Bad Boardarchive path: {name}")
+        target = dest / name
+        target.parent.mkdir(parents=True, exist_ok=True)
+        target.write_bytes((source / name).read_bytes())
+    (dest / "lock.json").write_text(json.dumps({"commit": lock["commit"], "files": lock["files"]}))
+    return lock["commit"]
+
+
+def build(output, external=False, boardarchive=None):
     catalog = compile_wardrobe(json.loads((ROOT / "catalog.json").read_text()))
     paths = set()
 
@@ -174,6 +199,7 @@ def build(output, external=False):
     html = html.replace("/* INLINE_ENGLISH_APP */", english_script())
     html = html.replace("/* INLINE_ART */", json.dumps(assets, separators=(",", ":")))
     output.parent.mkdir(parents=True, exist_ok=True)
+    vendor_boardarchive(output, boardarchive)
     output.write_text(html)
 
 
@@ -181,5 +207,6 @@ if __name__ == "__main__":
     parser = ArgumentParser(description="Build the offline Ribbon Atelier dressing room.")
     parser.add_argument("output", nargs="?", type=Path, default=ROOT / "Ribbon-Atelier.html")
     parser.add_argument("--external", action="store_true", help="Keep PNG and WebP files beside the HTML.")
+    parser.add_argument("--boardarchive", type=Path, help="Pinned Boardarchive checkout (see boardarchive.lock.json).")
     args = parser.parse_args()
-    build(args.output, args.external)
+    build(args.output, args.external, args.boardarchive)
