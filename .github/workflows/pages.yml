@@ -13,25 +13,19 @@ concurrency:
   cancel-in-progress: false
 
 jobs:
-  build:
+  package:
     runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@v4
-      - uses: actions/setup-python@v5
-        with:
-          python-version: '3.12'
-      - name: Install image validation dependency
-        run: python -m pip install Pillow
-      - name: Build standalone HTML
+      - name: Stage static files (no build or APK signing)
         run: |
-          python3 build.py _site/index.html
-          cp android/Ribbon-Atelier-*.apk _site/
+          mkdir -p _site
+          git archive HEAD -- index.html style.css catalog.json boot.js app.js photo-import.js english-runtime.js backup.js economy.js audio.js manifest.webmanifest precache.json sw.js .nojekyll assets icons | tar -x -C _site
       - uses: actions/upload-pages-artifact@v3
         with:
           path: _site
-
   deploy:
-    needs: build
+    needs: package
     runs-on: ubuntu-latest
     permissions:
       pages: write
@@ -40,6 +34,6 @@ jobs:
       name: github-pages
       url: ${{ steps.deployment.outputs.page_url }}
     steps:
-      - name: Deploy to GitHub Pages
+      - name: Deploy static website
         id: deployment
         uses: actions/deploy-pages@v4
