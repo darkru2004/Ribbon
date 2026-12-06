@@ -1,0 +1,17 @@
+{
+  "name": "리본 아틀리에",
+  "short_name": "리본",
+  "start_url": "./",
+  "scope": "./",
+  "display": "standalone",
+  "background_color": "#f8edf2",
+  "theme_color": "#f8edf2",
+  "lang": "ko",
+  "icons": [
+    {
+      "src": "icons/icon-512.png",
+      "sizes": "512x512",
+      "type": "image/png"
+    }
+  ]
+}

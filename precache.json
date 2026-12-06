@@ -1,0 +1,18 @@
+{
+  "files": [
+    "./",
+    "index.html",
+    "style.css",
+    "catalog.json",
+    "boot.js",
+    "app.js",
+    "photo-import.js",
+    "english-runtime.js",
+    "backup.js",
+    "economy.js",
+    "audio.js",
+    "manifest.webmanifest",
+    "icons/icon-512.png",
+    "precache.json"
+  ]
+}

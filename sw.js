@@ -1,32 +1,40 @@
-// 리본 오프라인 실행: 한 번 연 뒤에는 인터넷이 없어도 앱(옷장·일정·영어)이 열리게 한다.
-// 항상 인터넷 먼저(새 배포가 바로 보이게) → 4초 안에 답이 없거나 실패하면 저장해 둔 것을 쓴다.
-// build.py가 BUILD(배포 번호)와 PRECACHE(index.html)를 채운다. 배포마다 새 저장소를 만들고 옛것은 지운다.
-// 다른 주소(영어 손글씨 모델 등)는 건드리지 않는다 → 그런 기능은 원래대로 인터넷이 필요하다.
-const BUILD = /* BUILD */'dev';
-const PRECACHE = /* PRECACHE */['./', './index.html'];
-const CACHE = 'ribbon-' + BUILD;
-
-self.addEventListener('install', e => {
-  e.waitUntil(caches.open(CACHE).then(c => c.addAll(PRECACHE.map(u => new Request(u, { cache: 'reload' })))).then(() => self.skipWaiting()));
-});
-self.addEventListener('activate', e => {
-  e.waitUntil(caches.keys().then(ks => Promise.all(ks.filter(k => k.startsWith('ribbon-') && k !== CACHE).map(k => caches.delete(k)))).then(() => self.clients.claim()));
-});
-self.addEventListener('fetch', e => {
-  const req = e.request, url = new URL(req.url);
-  if (req.method !== 'GET' || url.origin !== self.location.origin) return;
-  if (!url.pathname.startsWith(new URL('./', self.location).pathname) || url.pathname.endsWith('.apk')) return;
-  e.respondWith((async () => {
-    const cache = await caches.open(CACHE);
-    const key = req.mode === 'navigate' ? './index.html' : req;
-    try {
-      const res = await Promise.race([fetch(req), new Promise((_, no) => setTimeout(() => no(Error('slow')), 4000))]);
-      if (res.ok && res.type === 'basic') cache.put(key, res.clone()).catch(() => {});
-      return res;
-    } catch (err) {
-      const hit = await cache.match(key, { ignoreSearch: true });
-      if (hit) return hit;
-      throw err;
+// Network-first static PWA; cache only within this app's scope.
+const CACHE="ribbon-static-v2", scope=new URL(self.registration.scope);
+const address=file=>new URL(file,scope).href;
+const sameScope=u=>u.origin===scope.origin&&u.pathname.startsWith(scope.pathname);
+function assetPaths(value,paths=new Set()){
+  if(typeof value==="string"&&value.startsWith("assets/")&&sameScope(new URL(value,scope)))paths.add(value);
+  else if(value&&typeof value==="object")Object.values(value).forEach(v=>assetPaths(v,paths));
+  return paths;
+}
+async function fillAssets(cache,catalog){
+  const files=[...assetPaths(catalog)];let next=0;
+  await Promise.all(Array.from({length:Math.min(6,files.length)},async()=>{
+    while(next<files.length){
+      const url=address(files[next++]);
+      if(!await cache.match(url))try{await cache.add(new Request(url,{cache:"reload"}))}catch(e){console.warn("Offline asset unavailable",url,e)}
     }
+  }));
+}
+self.addEventListener("install",e=>e.waitUntil((async()=>{
+  const cache=await caches.open(CACHE),res=await fetch(address("precache.json"),{cache:"reload"});
+  if(!res.ok)throw Error("Offline manifest unavailable");
+  const {files}=await res.json();
+  await cache.addAll(files.map(f=>new Request(address(f),{cache:"reload"})));
+  await fillAssets(cache,await (await cache.match(address("catalog.json"))).json());
+  await self.skipWaiting();
+})()));
+self.addEventListener("activate",e=>e.waitUntil(self.clients.claim()));
+self.addEventListener("message",e=>{
+  if(e.data?.type!=="CACHE_CATALOG")return;
+  e.waitUntil((async()=>{const cache=await caches.open(CACHE),res=await cache.match(address("catalog.json"));if(res)await fillAssets(cache,await res.json())})());
+});
+self.addEventListener("fetch",e=>{
+  const req=e.request,url=new URL(req.url);
+  if(req.method!=="GET"||!sameScope(url)||url.pathname.endsWith(".apk"))return;
+  e.respondWith((async()=>{
+    const cache=await caches.open(CACHE);
+    try{const res=await fetch(req,{cache:"no-cache"});if(res.ok)await cache.put(req,res.clone()).catch(()=>{});return res}
+    catch(error){const hit=await cache.match(req,{ignoreSearch:true});if(hit)return hit;if(req.mode==="navigate"){const idx=await cache.match(address("index.html"));if(idx)return idx}throw error}
   })());
 });

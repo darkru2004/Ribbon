@@ -178,7 +178,7 @@ def write_service_worker(output, build_id):
     """오프라인 실행용 sw.js: 배포 번호와 미리 저장할 파일(index.html)을 채워 넣는다."""
     files = ["./", "./" + output.name]
     stamp = build_id if build_id != "로컬 빌드" else "local-" + str(len(output.read_bytes()))
-    sw = (ROOT / "sw.js").read_text()
+    sw = (ROOT / "sw-legacy.js").read_text()
     sw = sw.replace("/* BUILD */'dev'", json.dumps(stamp)).replace("/* PRECACHE */['./', './index.html']", json.dumps(files))
     (output.parent / "sw.js").write_text(sw)
 
@@ -188,4 +188,16 @@ if __name__ == "__main__":
     parser.add_argument("output", nargs="?", type=Path, default=ROOT / "Ribbon-Atelier.html")
     parser.add_argument("--external", action="store_true", help="Keep PNG and WebP files beside the HTML.")
     args = parser.parse_args()
-    build(args.output, args.external)
+    if args.output.name == "index.html" and args.output.parent.name == "_site":
+        # Old Pages workflow compatibility during migration.
+        import shutil
+        args.output.parent.mkdir(parents=True, exist_ok=True)
+        static_files = ("index.html","style.css","catalog.json","boot.js","app.js","photo-import.js",
+                        "english-runtime.js","backup.js","economy.js","audio.js","manifest.webmanifest",
+                        "precache.json","sw.js",".nojekyll")
+        for name in static_files:
+            shutil.copy2(ROOT / name, args.output.parent / name)
+        for name in ("assets","icons"):
+            shutil.copytree(ROOT / name, args.output.parent / name, dirs_exist_ok=True)
+    else:
+        build(args.output, args.external)

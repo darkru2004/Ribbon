@@ -1,0 +1,430 @@
+<!doctype html>
+<html lang="ko">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="color-scheme" content="light">
+<title>리본 아틀리에 · 탈의실</title>
+<meta name="theme-color" content="#f8edf2">
+<link rel="manifest" href="./manifest.webmanifest">
+<link rel="apple-touch-icon" href="./icons/icon-512.png">
+<link rel="stylesheet" href="./style.css">
+</head>
+<body>
+<main class="shell">
+  <header class="header">
+    <div class="brand"><span class="emblem" aria-hidden="true">✿</span><div><p>RIBBON ATELIER</p><h1>리본 아틀리에</h1><small class="web-version" id="web-version">웹 v2.0 · PWA</small></div></div>
+    <div class="header-controls">
+      <button type="button" class="motion" id="motion" aria-pressed="true"><span aria-hidden="true">✧</span> 움직임 <b>켜짐</b></button>
+      <details class="sound-settings">
+        <summary aria-label="소리 설정"><span aria-hidden="true">♪</span> <span class="sound-label" aria-hidden="true">소리</span></summary>
+        <div class="sound-panel">
+          <div class="sound-row">
+            <label><input id="bgm-enabled" type="checkbox"> 배경음</label>
+            <input id="bgm-volume" aria-label="배경음 음량" type="range" min="0" max="100" step="1">
+            <output id="bgm-level" for="bgm-volume"></output>
+          </div>
+          <div class="sound-row">
+            <label><input id="sfx-enabled" type="checkbox"> 효과음</label>
+            <input id="sfx-volume" aria-label="효과음 음량" type="range" min="0" max="100" step="1">
+            <output id="sfx-level" for="sfx-volume"></output>
+          </div>
+        </div>
+      </details>
+    </div>
+  </header>
+  <nav class="game-nav" aria-label="게임 화면">
+    <div class="game-tabs" role="group" aria-label="화면 선택">
+      <button type="button" data-view-button="wardrobe" aria-pressed="true">옷장</button>
+      <button type="button" data-view-button="tasks" aria-pressed="false">주간 계획표</button>
+      <button type="button" data-view-button="english" aria-pressed="false">영어</button>
+      <button type="button" data-view-button="shop" aria-pressed="false">상점</button>
+      <button type="button" data-view-button="parent" aria-pressed="false">부모 관리</button>
+    </div>
+    <output class="coin-meter" id="coins" aria-label="코인 잔액">0 코인</output>
+  </nav>
+  <div class="layout">
+    <section class="stage" aria-label="캐릭터 미리보기">
+      <div class="room" id="room-background" aria-hidden="true"></div>
+      <button class="stage-label" id="room-shortcut" type="button"><span aria-hidden="true">✦</span> 나의 방</button>
+      <div class="doll-frame" id="doll-frame">
+        <div class="doll-area" id="doll-area">
+          <div class="doll" id="doll" aria-hidden="true"></div>
+          <button type="button" id="react" class="react" aria-label="캐릭터에게 인사하기"></button>
+          <div class="sparkle" id="sparkle" aria-hidden="true"><span>✧</span><span>✦</span><span>✧</span></div>
+        </div>
+        <button type="button" class="room-pet" id="room-pet" hidden>
+          <span class="pet-sprite" aria-hidden="true">
+            <img class="pet-body" id="pet-body" alt="" draggable="false">
+            <img class="pet-ears" id="pet-ears" alt="" draggable="false">
+          </span>
+          <span class="pet-heart" aria-hidden="true">♡</span>
+        </button>
+        <span class="visually-hidden" id="pet-message" role="status"></span>
+      </div>
+      <div class="stage-tag" id="look-name"></div>
+    </section>
+    <section class="wardrobe" data-pane="wardrobe" aria-labelledby="wardrobe-title">
+      <div class="wardrobe-head"><div><p>MY WARDROBE</p><h2 id="wardrobe-title">나의 옷장</h2></div><span class="wardrobe-mark" aria-hidden="true">✿</span></div>
+      <div class="wardrobe-modes" role="group" aria-label="옷장 보기">
+        <button type="button" data-wardrobe-view="items" aria-pressed="true">갈아입기</button>
+        <button type="button" data-wardrobe-view="room" aria-pressed="false">방 꾸미기</button>
+        <button type="button" data-wardrobe-view="looks" aria-pressed="false">내 코디</button>
+        <button type="button" data-wardrobe-view="catalog" aria-pressed="false">도감</button>
+      </div>
+      <div class="wardrobe-panel" data-wardrobe-panel="items">
+        <div class="tabs" id="categories" role="group" aria-label="옷장 종류"></div>
+        <div class="selection">
+          <div class="selection-head"><h3 id="selection-title"></h3><span id="selection-count"></span></div>
+          <div id="items" class="items" role="group" aria-labelledby="selection-title"></div>
+        </div>
+        <div class="actions">
+          <button type="button" class="reset" id="reset">초기 코디</button>
+          <button type="button" class="save" id="save"><span aria-hidden="true">♡</span> 코디 저장</button>
+        </div>
+      </div>
+      <div class="wardrobe-panel room-panel" data-wardrobe-panel="room" hidden>
+        <div class="selection-head"><h3 id="room-picks-heading">배경</h3></div>
+        <div class="items room-picks" id="room-items" role="group" aria-labelledby="room-picks-heading"></div>
+        <div class="selection-head"><h3 id="pet-picks-heading">펫</h3></div>
+        <div class="items room-picks" id="pet-items" role="group" aria-labelledby="pet-picks-heading"></div>
+        <div class="actions">
+          <button class="reset" id="room-shop" type="button">배경 상점</button>
+          <button class="reset" id="pet-shop" type="button">펫 상점</button>
+          <button class="save" id="room-save" type="button">이 방과 코디 저장</button>
+        </div>
+      </div>
+      <div class="wardrobe-panel" data-wardrobe-panel="looks" hidden>
+        <form class="look-form" id="look-form">
+          <label for="look-title">코디 이름</label>
+          <div><input id="look-title" maxlength="24" placeholder="예: 봄 소풍" required>
+          <button class="save" type="submit">지금 코디 저장</button></div>
+        </form>
+        <div class="task-list saved-looks" id="saved-looks"></div>
+      </div>
+      <div class="wardrobe-panel" data-wardrobe-panel="catalog" hidden>
+        <div class="album-head"><strong id="catalog-count"></strong><select id="catalog-filter" aria-label="도감 보기">
+          <option value="all">전체</option><option value="owned">보유</option><option value="locked">미보유</option>
+        </select></div>
+        <div class="items catalog-grid" id="catalog-items"></div>
+      </div>
+      <p id="status" role="status">캐릭터를 톡 누르면 표정이 바뀌어.</p>
+    </section>
+    <section class="wardrobe economy-pane" data-pane="tasks" aria-labelledby="tasks-title" hidden>
+      <header class="child-week-header">
+        <div><h2 id="tasks-title">주간 계획표</h2><p id="task-date" aria-live="polite"></p></div>
+        <div class="child-week-nav" role="group" aria-label="주간 계획표 이동">
+          <button type="button" id="child-week-prev" aria-label="이전 주">‹</button>
+          <button type="button" id="child-week-today">이번 주</button>
+          <button type="button" id="child-week-next" aria-label="다음 주">›</button>
+        </div>
+        <div class="child-week-progress">
+          <span id="task-summary"></span>
+          <progress id="child-week-progress" aria-label="주간 일정 완료율"></progress>
+        </div>
+      </header>
+      <div class="task-list" id="tasks-list"></div>
+      <p class="economy-message" id="tasks-message" role="status"></p>
+    </section>
+    <section class="wardrobe english-pane" data-pane="english" aria-labelledby="english-heading" hidden>
+      <div class="wardrobe-head"><div><h2 id="english-heading">영어 받아쓰기</h2></div></div>
+      <div id="english-host"></div>
+    </section>
+    <section class="wardrobe economy-pane" data-pane="shop" aria-labelledby="shop-title" hidden>
+      <div class="wardrobe-head"><div><h2 id="shop-title">상점</h2></div></div>
+      <div id="shop-categories" class="shop-categories" role="group" aria-label="상점 카테고리"></div>
+      <div id="shop-items" class="shop-items"></div>
+      <p class="economy-message" id="shop-message" role="status"></p>
+    </section>
+    <section class="wardrobe economy-pane" data-pane="parent" aria-labelledby="parent-title" hidden>
+      <div class="wardrobe-head"><div><h2 id="parent-title">부모 관리</h2><p class="local-date" id="parent-date"></p></div></div>
+      <div class="week-controls">
+        <button type="button" id="week-prev" aria-label="이전 주">‹</button>
+        <div id="week-label" aria-live="polite"></div>
+        <button type="button" id="week-next" aria-label="다음 주">›</button>
+        <button type="button" id="week-today">오늘</button>
+      </div>
+      <div class="week-days" id="week-days" role="group" aria-label="요일별 일정"></div>
+      <div class="favorite-block" id="favorite-block" hidden>
+        <h3>자주 쓰는 할 일</h3>
+        <div id="favorite-tasks" class="favorite-tasks"></div>
+      </div>
+      <details class="schedule-import"><summary>학원 시간표 사진 등록</summary>
+        <p>첫 날짜 행부터 표 전체를 맞춰 주세요. 비타민 테스트는 전날 암기로, 오른쪽 세 칸은 수업 당일 숙제로 등록해요.</p>
+        <div id="academy-photo"></div>
+        <section id="academy-review" hidden>
+          <label>시간표 연도 <input id="academy-year" type="number" min="2000" max="2100"></label>
+          <p>날짜는 월/일로 입력하세요. 빈칸은 건너뛰며, 날짜를 지우면 그 행을 제외해요.</p>
+          <div id="academy-rows"></div>
+          <button type="button" id="academy-save">확인한 일정 저장</button>
+        </section><p role="status" id="academy-status"></p>
+      </details>
+      <form id="task-form" class="task-form">
+        <label id="edit-date-field" hidden>일정 날짜 <input id="task-day" name="day" type="date"></label>
+        <label>할 일 <input id="task-title" name="title" type="text" maxlength="60" required placeholder="예: 책 10분 읽기"></label>
+        <label class="reward-field">완료 보상 <input id="task-reward" name="reward" type="number" inputmode="numeric" min="0" max="999" required value="10"> 코인</label>
+        <div class="task-form-actions">
+          <button class="save" id="task-submit" type="submit">할 일 등록</button>
+          <button class="reset" id="favorite-save" type="button">자주 쓰기에 저장</button>
+          <button class="reset" id="task-cancel" type="button" hidden>수정 취소</button>
+        </div>
+      </form>
+      <div class="task-list" id="parent-list"></div>
+      <details class="deleted-tasks" id="deleted-tasks" hidden>
+        <summary id="deleted-summary">삭제한 일정</summary>
+        <div class="task-list" id="deleted-list"></div>
+      </details>
+      <p class="economy-message" id="parent-message" role="status"></p>
+      <details class="parent-tools">
+        <summary>코인 선물</summary>
+        <form class="task-form" id="coin-gift-form">
+          <label>선물할 코인 <input id="coin-gift-amount" type="number" inputmode="numeric" min="1" max="999" required></label>
+          <button class="save" type="submit">선물하기</button>
+        </form>
+        <p class="economy-message" id="coin-gift-message" role="status"></p>
+      </details>
+      <details class="parent-tools" id="parent-stats">
+        <summary>주간 학습 기록</summary>
+        <div class="parent-stats-content">
+          <strong id="stats-week"></strong>
+          <p id="stats-tasks"></p>
+          <p id="stats-english"></p>
+          <p id="stats-missed"></p>
+        </div>
+      </details>
+      <details class="parent-tools" id="parent-backup">
+        <summary>전체 백업 · 복원</summary>
+        <p class="backup-hint">일정, 코인, 아이템, 코디, 영어 기록을 JSON 하나에 저장해. 복원하면 이 기기에 저장된 데이터가 백업 시점으로 돌아가.</p>
+        <div class="task-form-actions">
+          <button class="reset" id="full-backup-save" type="button">백업 내보내기</button>
+          <button class="reset" id="full-backup-load" type="button">백업 불러오기</button>
+        </div>
+        <input type="file" id="full-backup-file" accept=".json,application/json" hidden>
+        <p class="economy-message" id="backup-message" role="status"></p>
+        <div class="reset-inputs">
+          <button class="reset" id="reset-input-data" type="button">입력 데이터 초기화</button>
+          <small>일정·자주 쓰는 할 일·영어 단어장과 시험 기록을 비워. 코인과 구매한 아이템은 유지돼.</small>
+        </div>
+      </details>
+    </section>
+  </div>
+<p id="boot-status" role="status" aria-live="polite" hidden></p>
+</main>
+<dialog id="parent-lock" aria-labelledby="parent-lock-title">
+  <form class="task-form" id="parent-lock-form">
+    <h2 id="parent-lock-title">부모 관리 잠금</h2>
+    <label>PIN <input id="parent-pin" type="password" inputmode="numeric" pattern="[0-9]{4}" maxlength="4" required></label>
+    <label id="parent-pin-confirm-field">PIN 확인 <input id="parent-pin-confirm" type="password" inputmode="numeric" pattern="[0-9]{4}" maxlength="4"></label>
+    <p id="parent-lock-message" role="status"></p>
+    <div class="task-form-actions">
+      <button class="save" id="parent-unlock" type="submit">확인</button>
+      <button class="reset" id="parent-lock-cancel" type="button">취소</button>
+    </div>
+  </form>
+</dialog>
+<template id="english-template"><style>
+:host{color-scheme:light;--ink:#2f2449;--muted:#605473;--line:#e5d9f1;--accent:#6b3fa5;--paper:#fffdfa;--wash:#f2e9ff}
+*{box-sizing:border-box}
+.english-shell{margin:0;min-height:100vh;background:radial-gradient(ellipse at 6% 0,#ffe6ee 0,transparent 43%),radial-gradient(ellipse at 100% 5%,#e8ddff 0,transparent 49%),#faf6fc;color:var(--ink);font:1rem/1.55 system-ui,"Apple SD Gothic Neo","Malgun Gothic",sans-serif}
+main{width:min(100% - 28px,740px);margin:clamp(18px,5vh,50px) auto 48px}
+h1,h2,h3,p{margin:0}
+h1{font-size:clamp(1.6rem,5vw,2.55rem);letter-spacing:-.065em;line-height:1.15}
+h2{font-size:clamp(1.23rem,4vw,1.55rem);letter-spacing:-.045em}h3{font-size:1.22rem;letter-spacing:-.035em;overflow-wrap:anywhere}
+.masthead{display:flex;align-items:center;gap:14px;margin-bottom:20px;padding:4px 1px}
+.masthead p{font-size:.89rem;color:var(--muted);margin-top:5px}
+.brand-icon{display:grid;place-items:center;flex:0 0 56px;height:56px;background:#793fa8;border-radius:18px;color:#fff3c9;font-size:2.2rem;transform:rotate(-7deg);border:2px solid #fffdf9;box-shadow:0 4px 10px #74459738;line-height:1}
+.navigation{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:5px;padding:5px;margin-bottom:20px;background:#ffffffb8;border:1px solid var(--line);border-radius:17px}
+.navigation button{padding:7px 1px;min-height:43px;background:transparent;color:var(--muted);white-space:nowrap;font-size:.94rem}
+.navigation button[aria-current]{background:#eadefa;color:#512c83}
+.card{background:var(--paper);padding:clamp(16px,4vw,30px);border:1px solid var(--line);border-radius:25px;box-shadow:0 10px 28px #7344a00c}
+label{font-weight:740}small,.hint{display:block;color:var(--muted);font-size:.9rem}
+textarea,input[type=text]{display:block;width:100%;min-width:0;background:#fffcff;border:1px solid #cabbda;border-radius:13px;padding:11px 13px;color:var(--ink);font:inherit}
+textarea{min-height:158px;resize:vertical;margin:8px 0 12px}
+input[type=text]{margin:6px 0 16px;min-height:48px}
+#answer{font-size:1.3rem;margin-bottom:6px}
+button{font:inherit;font-weight:740;color:#58328c;background:var(--wash);border:1px solid transparent;border-radius:13px;padding:9px 13px;min-height:46px;cursor:pointer}
+button.primary{background:var(--accent);color:white}button.subtle{background:#fffafd;border-color:var(--line);color:var(--ink)}
+:focus-visible{outline:3px solid #a162ca;outline-offset:3px}
+h2[tabindex]:focus{outline:none}
+button:disabled{opacity:.52;cursor:default}
+.shuffle-option{display:flex;gap:7px;align-items:center;margin-top:12px;color:var(--muted);font-size:.92rem}
+.row{display:flex;gap:9px;flex-wrap:wrap;align-items:center}.row>*{flex:1 0 auto}
+.settings,.top{display:flex;flex-wrap:wrap;justify-content:space-between;align-items:center;gap:8px;margin:12px 0 16px}
+.top{margin-top:0}.top button{font-size:.91rem}
+.wide{width:100%}.space{margin-top:14px}
+.set-grid{display:grid;gap:12px}
+.set-card{background:#fffdfb;border:1px solid var(--line);border-top:4px solid var(--ribbon,#c6a2ed);border-radius:17px;padding:10px 14px}
+.set-card:nth-child(3n+2){--ribbon:#efa2b9}.set-card:nth-child(3n){--ribbon:#92c9b6}
+.set-card summary strong{font-size:1.08rem;margin-inline:5px 10px}
+.set-card summary span{color:var(--muted);font-size:.87rem}
+.empty{grid-column:1/-1;text-align:center;padding:24px 14px;color:var(--muted);background:#fffafecf;border:1px dashed #d5c2e8;border-radius:17px}
+.empty strong{display:block;color:var(--ink);margin-bottom:4px}
+.study-words,.review{padding:0;list-style:none;margin:12px 0}
+.study-words li{display:flex;gap:10px;align-items:center;justify-content:space-between;padding:9px 0;border-bottom:1px solid var(--line)}
+.study-words span{display:block;overflow-wrap:anywhere}.study-words strong{display:block;font-size:1.18rem;overflow-wrap:anywhere}.study-words button{flex:none;min-height:43px}
+.mix-options{margin-top:12px;display:grid;gap:8px}
+.mix-option{display:flex;align-items:center;gap:12px;padding:10px;border:1px solid var(--line);border-radius:13px;background:#fffafd;overflow-wrap:anywhere}
+input[type=checkbox]{width:20px;height:20px;flex:none;accent-color:var(--accent)}
+.history-list{display:grid;gap:9px;margin:12px 0}
+.history-list details{border:1px solid var(--line);border-radius:14px;padding:9px 12px;background:#fffafd}
+summary{cursor:pointer;padding:5px 0;overflow-wrap:anywhere}
+.history-list .hint{margin:2px 0}
+.backup{border-top:1px solid var(--line);padding-top:12px;margin-top:18px}
+progress{display:block;width:100%;height:9px;margin-bottom:16px;accent-color:var(--accent)}
+.listen{padding:12px;border-radius:16px;background:#f5ebff;margin-bottom:15px}
+.status{color:var(--muted);font-size:.9rem;margin-top:8px}.status:empty{display:none}
+.storage-status{color:#824824;background:#fff0df;border-radius:12px;padding:9px 12px;margin-bottom:12px}
+.feedback{border-radius:12px;padding:10px 13px;margin-top:10px;background:#e8f6eb;color:#175b30;overflow-wrap:anywhere}
+.feedback.wrong{background:#fff2e6;color:#8d3716}
+.review li{padding:7px 0;border-bottom:1px solid var(--line);overflow-wrap:anywhere}
+.ink-pad{display:block;width:100%;height:clamp(126px,24vw,174px);margin:6px 0 8px;border:1px solid #cabbda;border-radius:14px;touch-action:none;background:#fffefe;cursor:crosshair}
+.ink-tools{justify-content:flex-end;margin-top:7px}.ink-tools>*{flex:0 1 auto;padding:6px 10px;min-height:42px;font-size:.89rem}
+.transcript{margin-top:10px}.transcript p{color:var(--muted);font-size:.9rem}
+.quiz-label{margin-bottom:6px;overflow-wrap:anywhere}
+.result-note{margin-top:5px}
+[hidden]{display:none!important}
+@media(min-width:680px){.brand-icon{flex-basis:67px;height:67px}}
+
+.history-filter{display:flex;align-items:center;gap:9px;margin-top:10px;font-size:.9rem}
+.history-filter select{min-width:0;max-width:100%;border:1px solid var(--line);border-radius:11px;background:#fffafd;color:var(--ink);font:inherit;padding:8px 12px;min-height:42px}
+.entry-row{display:grid;grid-template-columns:2rem minmax(0,1fr) minmax(0,1.2fr);gap:7px;align-items:center}
+.entry-row input[type=text]{margin:0 0 6px;padding:9px;min-height:44px}
+.entry-row span:first-child{color:var(--muted);text-align:center}
+.entry-heading{font-weight:740;margin:8px 0 5px}
+.entry-picker{display:grid;gap:4px;margin-bottom:12px}
+#chapter-picker{width:100%;border:1px solid #cabbda;border-radius:13px;background:#fffcff;color:var(--ink);font:inherit;padding:9px 12px;min-height:45px}
+#paste-words{min-height:85px}
+.paste-section{margin-top:10px}
+@media(max-width:350px){.navigation button{font-size:.82rem}}
+
+.english-shell{margin:0;min-height:0;background:transparent}
+.english-shell main{width:100%;margin:0}
+.english-shell .navigation{margin-bottom:12px}
+.english-shell .card{border-radius:15px;padding:clamp(12px,3vw,21px);box-shadow:none}
+#use-keyboard{margin-top:8px}
+.coin-reward{background:#fff4d9;color:#765419;border-radius:11px;padding:8px 10px;font-weight:740;margin-top:8px}
+.coin-reward:empty{display:none}
+:host{display:block;min-width:0}
+
+.study-words li > span small { display:block; }
+.study-words li > span { flex:1; min-width:0; }
+</style><div class="english-shell"><main>
+
+<nav id="navigation" class="navigation" aria-label="메뉴">
+  <button type="button" id="tab-setup">입력</button>
+  <button type="button" id="tab-home" aria-current="page">단어장</button>
+  <button type="button" id="tab-mix">시험</button>
+  <button type="button" id="tab-history">기록</button>
+</nav>
+<p id="storage-status" class="storage-status" role="status" hidden></p>
+<section id="home">
+  <div class="top"><h2 id="home-heading" tabindex="-1">내 단어장</h2><p id="notebook-count" class="hint"></p></div>
+  <label>단어 찾기 <input id="word-search" type="search" placeholder="영어 또는 뜻"></label>
+  <label>보기 <select id="word-order"><option value="chapter">장별</option><option value="az">알파벳순 A–Z</option></select></label>
+  <label>품사 <select id="word-filter"><option value="">전체</option></select></label>
+  <div id="set-list" class="set-grid"></div>
+  <p id="study-audio-status" class="status" role="status"></p>
+</section>
+<section class="card" id="setup" hidden>
+  <h2 id="setup-heading" tabindex="-1">장별 단어 입력</h2>
+  <form id="setup-form">
+    <label class="entry-picker" for="chapter-picker">입력할 장 <select id="chapter-picker"></select></label>
+    <label for="set-title">장 이름</label>
+    <input id="set-title" type="text" autocomplete="off" maxlength="70" placeholder="예: 21장">
+    <details><summary>단어장 사진 읽기</summary><div id="vocab-photo"></div></details>
+    <div class="entry-row entry-heading" aria-hidden="true"><span></span><span>영어 단어</span><span>뜻</span></div>
+    <div id="word-rows"></div>
+    <div class="settings"><span class="hint" id="count" aria-live="polite"></span><button type="button" id="add-row" class="subtle">＋ 한 줄 추가</button></div>
+    <details class="paste-section">
+      <summary>여러 단어 붙여넣기</summary>
+      <label for="paste-words" class="hint">한 줄에 <strong>apple = 사과</strong>처럼 입력해 줘.</label>
+      <textarea id="paste-words" autocomplete="off" spellcheck="false" placeholder="apple = 사과&#10;banana = 바나나"></textarea>
+      <button type="button" id="apply-paste" class="subtle">입력 칸에 추가</button>
+    </details>
+    <div class="row space">
+      <button class="primary">저장</button>
+      <button type="button" id="new-chapter" class="subtle">새 장 입력</button>
+    </div>
+    <p id="setup-status" class="status" role="status"></p>
+  </form>
+</section>
+<section class="card" id="mix" hidden>
+  <h2 id="mix-heading" tabindex="-1">받아쓰기 시험</h2>
+  <p class="hint">시험 볼 장을 골라 줘. 시험·오답 복습 보상은 하루 최대 15코인이야.</p>
+  <form id="mix-form">
+    <div id="mix-options" class="mix-options"></div>
+    <div class="settings"><span id="mix-count" class="hint" aria-live="polite"></span><button type="button" id="toggle-all" class="subtle">모두 선택</button></div>
+    <label class="shuffle-option" id="shuffle-setting"><input type="checkbox" id="single-shuffle" checked> 문제 순서 섞기</label>
+    <button class="primary wide space" id="start-mix">시험 시작</button>
+  </form>
+</section>
+<section class="card" id="history" hidden>
+  <h2 id="history-heading" tabindex="-1">시험 기록</h2>
+  <label class="history-filter" for="history-filter">시험 범위 <select id="history-filter"></select></label>
+  <div id="history-list" class="history-list"></div>
+  <div class="backup">
+    <p class="hint">기존 단어장 파일에서 만든 JSON도 가져올 수 있어. 가져온 시험 기록은 코인 보상에 포함되지 않아.</p>
+    <div class="row space">
+      <button type="button" id="export" class="subtle">백업 저장</button>
+      <button type="button" id="import" class="subtle">백업 가져오기</button>
+    </div>
+    <input type="file" id="backup-file" accept=".json,application/json" hidden>
+    <p id="backup-status" class="status" role="status"></p>
+  </div>
+</section>
+<section class="card" id="quiz" hidden>
+  <p id="quiz-label" class="hint quiz-label"></p>
+  <div class="top"><h2 id="question" tabindex="-1"></h2><button class="subtle" id="edit">나가기</button></div>
+  <progress id="progress" aria-label="시험 진행"></progress>
+  <div class="listen">
+    <div class="row"><button id="listen" class="primary">🔊 발음 듣기</button><button id="slow">느리게 듣기</button></div>
+    <p id="audio-status" class="status" role="status"></p>
+  </div>
+  <form id="answer-form">
+    <p id="ink-label"><strong>빈칸에 단어 전체를 써 봐</strong></p>
+    <canvas id="ink" class="ink-pad" aria-labelledby="ink-label" aria-describedby="line-help"></canvas>
+    <small id="line-help">소문자 a는 점선과 파란 줄 사이에, b는 윗줄까지, g는 아랫줄까지 써 봐.</small>
+    <div class="row ink-tools" id="ink-tools">
+      <button id="undo-ink" type="button" class="subtle" disabled>한 획 취소</button>
+      <button id="clear-ink" type="button" class="subtle" disabled>다 지우기</button>
+    </div>
+    <p id="ink-status" class="status" role="status"></p>
+    <button type="button" class="subtle" id="use-keyboard">키보드로 쓰기</button>
+    <div id="transcript" class="transcript" hidden>
+      <label for="answer">이렇게 읽었어</label>
+      <input id="answer" type="text" lang="en" aria-describedby="ink-help" autocomplete="off" autocapitalize="off" autocorrect="off" spellcheck="false" enterkeyhint="done" readonly>
+      <p id="ink-help">쓴 답과 같으면 채점하고, 다르면 획을 고쳐 다시 인식해 줘.</p>
+      <button id="edit-transcript" type="button" class="subtle space">인식한 철자만 수정</button>
+    </div>
+    <div id="feedback" class="feedback" role="status" hidden></div>
+    <div class="row space">
+      <button type="button" class="subtle" id="skip">모르겠어요</button>
+      <button type="button" class="primary" id="recognize" disabled>손글씨 인식</button>
+      <button class="primary" id="check" hidden>채점하기</button>
+      <button class="primary" id="next" type="button" hidden>다음 문제</button>
+    </div>
+  </form>
+</section>
+<section class="card" id="results" hidden>
+  <h2 id="score" tabindex="-1"></h2>
+  <p id="coin-reward" class="coin-reward" role="status"></p>
+  <p id="result-note" class="hint result-note"></p>
+  <ul id="review" class="review"></ul>
+  <div class="row space">
+    <button class="primary" id="retry-missed">틀린 단어 다시</button>
+    <button id="retry-all">전체 다시</button>
+    <button class="subtle" id="edit-results">시험 선택</button>
+  </div>
+</section>
+</main></div></template>
+<script defer src="./photo-import.js"></script>
+<script defer src="./english-runtime.js"></script>
+<script type="application/json" id="catalog"></script>
+<script type="application/json" id="art">{}</script>
+<script defer src="./backup.js"></script>
+<script defer src="./economy.js"></script>
+<script defer src="./audio.js"></script>
+<script defer src="./boot.js"></script>
+
+</body>
+</html>
